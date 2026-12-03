@@ -2,10 +2,10 @@
 
 ## Live Vercel URLs
 
-- User storefront: https://petal-user-store-a7nug7ri9-samv-tech.vercel.app
+- User storefront: https://petal-user-store.vercel.app
 - Super Admin: https://petal-admin-six.vercel.app
-- User API: https://petal-user-647wxwwtd-samv-tech.vercel.app
-- Super Admin API: https://petal-admin-9rm4udd01-samv-tech.vercel.app
+- User API project: https://vercel.com/samv-tech/petal-user-api
+- Super Admin API project: https://vercel.com/samv-tech/petal-admin-api
 
 ## Local URLs
 
