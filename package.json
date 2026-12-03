@@ -1,0 +1,9 @@
+{
+  "name": "petal-and-stem",
+  "private": true,
+  "scripts": {
+    "build": "node build-static.js",
+    "build:user": "node -e \"require('fs').cpSync('user/frontend','dist/user',{recursive:true})\"",
+    "build:admin": "node -e \"require('fs').cpSync('super-admin/frontend','dist/super-admin',{recursive:true})\""
+  }
+}

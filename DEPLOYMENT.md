@@ -80,6 +80,20 @@ Deploy these as separate services:
 3. `super-admin/frontend` as a static dashboard site.
 4. `super-admin/backend` as a Node API service.
 
+Recommended production domains:
+
+- Storefront frontend: `https://shop.yourdomain.com`
+- User API: `https://api.yourdomain.com`
+- Super Admin frontend: `https://admin.yourdomain.com`
+- Super Admin API: `https://admin-api.yourdomain.com`
+
+Set these exact public URLs before deployment:
+
+- `user/frontend/config.js`: set `USER_API_URL` and `ADMIN_API_URL`
+- `super-admin/frontend/config.js`: set `ADMIN_API_URL`
+- `user/backend/.env`: set `FRONTEND_URL` and `ADMIN_API_URL`
+- `super-admin/backend/.env`: set `FRONTEND_URL`
+
 The user backend forwards checkout and enquiry submissions to the super-admin API. The admin product endpoints are the shared product source when the user gallery is configured to fetch them.
 
 ## Production requirement

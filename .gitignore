@@ -6,6 +6,7 @@
 # Dependencies
 node_modules/
 **/node_modules/
+dist/
 
 # Runtime data
 **/data.json
