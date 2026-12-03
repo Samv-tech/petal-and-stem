@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Petal & Stem is a neighborhood flower shop for thoughtful, seasonal bouquets.">
+    <title>Petal & Stem Flower Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="example.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="#home" aria-label="Petal and Stem home">
+            <span class="brand-mark">P&amp;S</span>
+            <span>Petal &amp; Stem</span>
+        </a>
+
+        <nav id="main-nav" class="main-nav" aria-label="Main navigation">
+            <a class="active" href="index.html">Home</a>
+            <a href="gallery.html">Gallery</a>
+            <a href="#experiences">Experiences</a>
+            <a href="#contact">Contact us</a>
+        </nav>
+
+        <div class="header-actions">
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+                <span></span><span></span>
+                <span class="sr-only">Open menu</span>
+            </button>
+            <a class="header-cart" href="gallery.html" aria-label="Browse the flower gallery">
+                <span class="cart-label" aria-hidden="true">Gallery</span>
+                <span class="cart-icon" aria-hidden="true">&#128722;</span>
+            </a>
+        </div>
+    </header>
+
+    <main>
+        <section id="home" class="hero" aria-labelledby="hero-title">
+            <div class="petal-field" aria-hidden="true"></div>
+            <div class="hero-copy">
+                <p class="eyebrow">Local flowers, thoughtfully made</p>
+                <h1 id="hero-title">Flowers for the <em>everyday.</em></h1>
+                <p class="hero-text">Seasonal stems, sculptural arrangements, and little moments of beauty for every kind of day.</p>
+                <div class="hero-actions">
+                    <a class="button button-dark" href="gallery.html">Explore bouquets</a>
+                    <a class="text-link" href="#contact">Visit the shop <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+
+            <div class="hero-media">
+                <img src="https://images.unsplash.com/photo-1487530811176-3780de880c2d?auto=format&fit=crop&w=1200&q=88" alt="A pink and cream seasonal flower arrangement">
+                <div class="fresh-note">
+                    <span class="fresh-dot"></span>
+                    Fresh from the market
+                </div>
+            </div>
+        </section>
+
+        <section id="interior" class="interior-section" aria-labelledby="interior-title">
+            <div class="interior-media">
+                <img src="https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1200&q=88" alt="Fresh natural flowers arranged in a calm living space">
+                <p><span>Natural styling</span> Designed around your room</p>
+            </div>
+            <div class="interior-copy">
+                <p class="eyebrow">Interior florals</p>
+                <h2 id="interior-title">Bring the room to life.</h2>
+                <p>Our floral styling adds a natural layer to homes, restaurants, offices, and events. We select stems for the light, scale, colors, and mood of your space.</p>
+                <div class="interior-services">
+                    <div><span>01</span><strong>Home styling</strong></div>
+                    <div><span>02</span><strong>Seasonal tables</strong></div>
+                    <div><span>03</span><strong>Business spaces</strong></div>
+                </div>
+                <a class="text-link" href="#contact">Plan your space <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+
+        <section id="experiences" class="experiences-section" aria-labelledby="experiences-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">People &amp; petals</p>
+                    <h2 id="experiences-title">Shared experiences</h2>
+                </div>
+                <p>Thoughtful flowers, remembered by the people who receive them.</p>
+            </div>
+            <div class="testimonial-grid">
+                <figure>
+                    <blockquote>“The bouquet felt personal, not just beautiful. It was the perfect final detail for our anniversary dinner.”</blockquote>
+                    <figcaption><strong>Maya R.</strong><span>Anniversary flowers</span></figcaption>
+                </figure>
+                <figure>
+                    <blockquote>“They understood the calm palette of our restaurant and made the whole room feel warmer.”</blockquote>
+                    <figcaption><strong>Daniel K.</strong><span>Interior styling</span></figcaption>
+                </figure>
+                <figure>
+                    <blockquote>“Every arrangement arrived fresh and exactly on time. The flowers lasted beautifully for weeks.”</blockquote>
+                    <figcaption><strong>Amelia S.</strong><span>Weekly delivery</span></figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section id="contact" class="contact-section" aria-labelledby="contact-title">
+            <div class="contact-details">
+                <p class="eyebrow">Come say hello</p>
+                <h2 id="contact-title">Let’s make something beautiful.</h2>
+                <p>Tell us what you have in mind. We’ll help with flowers for the table, the house, or the people you love.</p>
+                <address>
+                    <span>18 Willow Lane<br>Portland, Oregon</span>
+                    <span>Tue–Sat, 9am–6pm<br><a href="tel:+15035550182">503 555 0182</a></span>
+                </address>
+            </div>
+
+            <form class="contact-form">
+                <label>
+                    Your name
+                    <input name="name" type="text" autocomplete="name" required>
+                </label>
+                <label>
+                    Email address
+                    <input name="email" type="email" autocomplete="email" required>
+                </label>
+                <label>
+                    How can we help?
+                    <textarea name="message" rows="4" required></textarea>
+                </label>
+                <label class="contact-upload">
+                    <span>Attach an image <small>Optional - JPG or PNG, up to 5 MB</small></span>
+                    <input name="inquiryImage" type="file" accept="image/jpeg,image/png,image/webp">
+                </label>
+                <div class="inquiry-preview" hidden>
+                    <img src="" alt="Selected enquiry image preview">
+                    <button type="button" aria-label="Remove selected image">Remove</button>
+                </div>
+                <button class="button button-dark" type="submit">Send inquiry</button>
+                <p class="form-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        <a class="brand footer-brand" href="#home">Petal &amp; Stem</a>
+        <p>Flowers, made slowly.</p>
+        <p>© 2026 Petal &amp; Stem · Created by Samv_tech</p>
+    </footer>
+
+    <button class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
+
+    <div class="flower-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+        <article class="flower-modal-content">
+            <button class="modal-close" type="button" aria-label="Close flower details">×</button>
+            <img class="modal-image" src="" alt="">
+            <div class="modal-copy">
+                <p class="eyebrow">Flower story</p>
+                <h2 id="modal-title"></h2>
+                <p class="modal-description"></p>
+                <div class="modal-grid">
+                    <section>
+                        <h3>History</h3>
+                        <p class="modal-history"></p>
+                    </section>
+                    <section>
+                        <h3>Perfect for</h3>
+                        <p class="modal-uses"></p>
+                    </section>
+                    <section>
+                        <h3>Design inspiration</h3>
+                        <p class="modal-inspiration"></p>
+                    </section>
+                    <section class="packaging-section">
+                        <h3>Packaging preview</h3>
+                        <div class="modal-packaging" role="img" aria-label="Hand-wrapped bouquet packaging preview">
+                            <img class="packaging-bouquet" src="" alt="">
+                            <span class="tissue tissue-left"></span>
+                            <span class="tissue tissue-right"></span>
+                            <span class="packaging-ribbon"></span>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <div class="cart-modal" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+        <article class="cart-panel">
+            <div class="cart-header">
+                <div>
+                    <p class="eyebrow">Your selection</p>
+                    <h2 id="cart-title">Shopping bag</h2>
+                </div>
+                <button class="cart-close" type="button" aria-label="Close cart">×</button>
+            </div>
+            <div class="cart-items"></div>
+            <div class="cart-footer">
+                <div class="cart-total"><span>Total</span><strong>$0.00</strong></div>
+                <button class="checkout-button" type="button">Checkout</button>
+                <p class="checkout-status" role="status" aria-live="polite"></p>
+            </div>
+        </article>
+    </div>
+
+    <div class="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title" hidden>
+        <article class="checkout-panel">
+            <button class="checkout-close" type="button" aria-label="Close checkout">×</button>
+            <div class="checkout-heading">
+                <p class="eyebrow">Secure checkout</p>
+                <h2 id="checkout-title">Complete your order</h2>
+                <p>Order total: <strong class="checkout-total">$0.00</strong></p>
+            </div>
+
+            <form class="checkout-form">
+                <div class="checkout-fields">
+                    <label>
+                        Full name
+                        <input name="checkoutName" type="text" autocomplete="name" required>
+                    </label>
+                    <label>
+                        Delivery address
+                        <textarea name="checkoutAddress" rows="3" autocomplete="street-address" required></textarea>
+                    </label>
+                </div>
+
+                <fieldset class="payment-methods">
+                    <legend>Payment method</legend>
+                    <label><input type="radio" name="paymentMethod" value="card" checked> Card</label>
+                    <label><input type="radio" name="paymentMethod" value="paypal"> PayPal</label>
+                    <label><input type="radio" name="paymentMethod" value="bank"> Bank transfer</label>
+                </fieldset>
+
+                <div class="payment-panel payment-card">
+                    <label>
+                        Card number
+                        <input name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+                    </label>
+                    <div class="card-details-row">
+                        <label>
+                            Expiry
+                            <input name="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY">
+                        </label>
+                        <label>
+                            CVC
+                            <input name="cardCvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="payment-panel payment-paypal" hidden>
+                    <p>Confirm the fixed order total of <strong class="paypal-total">$0.00</strong> through PayPal.</p>
+                    <button class="paypal-button" type="button">Continue with PayPal</button>
+                </div>
+
+                <div class="payment-panel payment-bank" hidden>
+                    <p>Transfer the exact amount to the account below:</p>
+                    <dl class="bank-details">
+                        <div><dt>Account name</dt><dd>Petal &amp; Stem</dd></div>
+                        <div><dt>Account number</dt><dd>2041 5566 9910</dd></div>
+                        <div><dt>Sort code</dt><dd>12-34-56</dd></div>
+                        <div><dt>Reference</dt><dd>PS-ORDER</dd></div>
+                    </dl>
+                </div>
+
+                <button class="confirm-payment" type="submit">Pay <span class="payment-submit-total">$0.00</span></button>
+                <p class="payment-confirmation" role="status" aria-live="polite"></p>
+            </form>
+        </article>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

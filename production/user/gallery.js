@@ -1,0 +1,327 @@
+const USER_API_URL = window.APP_CONFIG?.USER_API_URL || "https://petal-user-api.example.com";
+const ADMIN_API_URL = window.APP_CONFIG?.ADMIN_API_URL || "https://petal-admin-api.example.com";
+
+const menuToggle = document.querySelector('.menu-toggle');
+const mainNav = document.querySelector('.main-nav');
+
+if (menuToggle && mainNav) {
+    menuToggle.addEventListener('click', () => {
+        const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+        menuToggle.setAttribute('aria-expanded', String(!isOpen));
+        mainNav.classList.toggle('open', !isOpen);
+    });
+
+    document.querySelectorAll('.main-nav a').forEach((link) => {
+        link.addEventListener('click', () => {
+            menuToggle.setAttribute('aria-expanded', 'false');
+            mainNav.classList.remove('open');
+        });
+    });
+}
+
+const fallbackFlowers = [
+    ['Pink Garden Rose','$68','https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88','1 single pink rose stem','Garden roses symbolize grace and affection.','Anniversaries and romantic gifts.','Pair one rose with eucalyptus in a slim vase.','#f4cbd3','#b84d67'],
+    ['Golden Sunflower','$48','https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=700&q=88','Single sunflower stem','Sunflowers symbolize joy and devotion.','Summer tables and cheerful gifts.','Place alone in a clear or amber vase.','#e8dfb5','#4f6752'],
+    ['White Peony','$82','https://images.unsplash.com/photo-1562690868-60bbe7293e94?auto=format&fit=crop&w=700&q=88','Single white peony stem','Peonies represent prosperity and romance.','Bridal flowers and spring celebrations.','Let one bloom stand on its own.','#eee9df','#9da99a'],
+    ['Red Rose','$74','https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=700&q=88','Single red rose stem','Red roses symbolize enduring love.','Valentine’s Day and anniversaries.','Use a narrow vase with dark leaves.','#ded2c3','#9a3f42'],
+    ['Pink Tulip','$52','https://images.unsplash.com/photo-1523437237164-d442d57cc3c9?auto=format&fit=crop&w=700&q=88','1 single pink tulip stem','Tulips are a spring icon.','Tables and get-well gifts.','Place in a simple glass vase.','#f2c7cb','#65745a'],
+    ['Blush Peony','$88','https://images.unsplash.com/photo-1487070183336-b863922373d4?auto=format&fit=crop&w=700&q=88','1 single blush peony stem','Peonies symbolize honor and happiness.','Weddings and birthdays.','Pair with soft trailing greenery.','#f1d9df','#c97a8b'],
+    ['Pink Orchid','$70','images/petal4.jpg','Single pink orchid stem','Orchids symbolize rare elegance.','Homes and hospitality spaces.','Display in a neutral stone vase.','#d7cfd3','#8c6578'],
+    ['Pink Gerbera Daisy','$38','https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88','1 single pink gerbera stem','Gerberas symbolize cheerfulness.','Thank-you gifts and bedrooms.','Set one bloom in a bright ceramic vase.','#f7dfe1','#b76b78'],
+    ['Pink Carnation','$46','https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=700&q=88','Single pink carnation stem','Carnations represent admiration.','Mother’s Day and thoughtful gifts.','Let the textured bloom stand alone.','#edd3da','#a95772'],
+    ['Mixed Spring Stem','$64','https://images.unsplash.com/photo-1469259943454-aa100abba749?auto=format&fit=crop&w=700&q=88','Single mixed spring stem','Seasonal stems reflect garden traditions.','Housewarming and everyday hosting.','Use a low vase and soft natural light.','#dce0cf','#718064'],
+    ['Lavender Stem','$36','https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=700&q=88','1 single lavender stem','Lavender has ancient fragrance traditions.','Bedrooms and garden gifts.','Keep it simple in a small vase.','#ddd3e1','#715d79'],
+    ['White Calla Lily','$76','https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=700&q=88','1 single calla lily stem','Calla lilies symbolize graceful beauty.','Modern weddings and formal gifts.','Arrange one stem in a tall vase.','#ece7de','#9f9b8d'],
+    ['Pink Hydrangea','$58','https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&w=700&q=88','Single hydrangea bloom','Hydrangeas bring soft garden color.','Porches and housewarming gifts.','Display one bloom in a wide bowl.','#d8d1df','#87708e'],
+    ['Wildflower Stem','$54','https://images.unsplash.com/photo-1469259943454-aa100abba749?auto=format&fit=crop&w=700&q=88','Single seasonal wildflower','Wildflowers evoke seasonal meadows.','Picnics and relaxed celebrations.','Use a natural glass bottle.','#d9d2b9','#7b8060'],
+    ['Red Tulip','$44','https://images.unsplash.com/photo-1520763185298-1b434c919102?auto=format&fit=crop&w=700&q=88','Single red tulip stem','Red tulips symbolize passionate love.','Bold gifts and festive tables.','Use a clean, clear vase.','#e6c1c2','#9c4144']
+];
+
+let flowers = fallbackFlowers;
+
+const gallery = document.querySelector('.gallery-grid');
+const cart = new Map();
+const favorites = new Set();
+let loadedCount = 0;
+let isLoadingFlowers = false;
+
+function priceNumber(price) {
+    return Number(price.replace('$', ''));
+}
+
+function cartTotal() {
+    return [...cart.values()].reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+function updateCart() {
+    const items = [...cart.values()];
+    const count = items.reduce((sum, item) => sum + item.quantity, 0);
+    const total = cartTotal();
+
+    document.querySelector('.cart-count').textContent = count;
+    document.querySelector('.cart-total strong').textContent = `$${total.toFixed(2)}`;
+
+    document.querySelector('.cart-items').innerHTML = items.length ? items.map((item) => `
+        <article class="cart-item" data-name="${item.name}">
+            <img src="${item.image}" alt="${item.name}">
+            <div class="cart-item-copy"><h3>${item.name}</h3><span>$${(item.price * item.quantity).toFixed(2)}</span></div>
+            <div class="quantity-control">
+                <button type="button" data-action="decrease" aria-label="Reduce ${item.name} quantity">−</button>
+                <strong>${item.quantity}</strong>
+                <button type="button" data-action="increase" aria-label="Increase ${item.name} quantity">+</button>
+            </div>
+        </article>
+    `).join('') : '<p class="empty-cart">Your bag is empty.</p>';
+}
+
+function openModal(flower) {
+    const [name, price, image, details, history, uses, inspiration, tissue, ribbon] = flower;
+    document.querySelector('.modal-image').src = image;
+    document.querySelector('.modal-image').alt = name;
+    document.querySelector('#modal-title').textContent = name;
+    document.querySelector('.modal-description').textContent = `${details} · ${price}`;
+    document.querySelector('.modal-history').textContent = history;
+    document.querySelector('.modal-uses').textContent = uses;
+    document.querySelector('.modal-inspiration').textContent = inspiration;
+
+    const preview = document.querySelector('.modal-packaging');
+    preview.querySelector('.packaging-bouquet').src = image;
+    preview.style.setProperty('--tissue-color', tissue);
+    preview.style.setProperty('--ribbon-color', ribbon);
+
+    const favoriteButton = document.querySelector('.modal-favorite-button');
+    const isFavorite = favorites.has(name);
+    favoriteButton.classList.toggle('saved', isFavorite);
+    favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+    favoriteButton.innerHTML = isFavorite ? '♥ <span>Saved to favorites</span>' : '♡ <span>Add to favorites</span>';
+
+    const cartButton = document.querySelector('.modal-cart-button');
+    cartButton.textContent = 'Add to cart';
+    cartButton.onclick = () => {
+        const flowerId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        const existing = cart.get(flowerId);
+        existing ? existing.quantity++ : cart.set(flowerId, { name, price: priceNumber(price), image, quantity: 1 });
+        updateCart();
+        cartButton.textContent = 'Added';
+        setTimeout(() => cartButton.textContent = 'Add to cart', 700);
+    };
+
+    favoriteButton.onclick = () => {
+        if (favorites.has(name)) {
+            favorites.delete(name);
+            favoriteButton.classList.remove('saved');
+            favoriteButton.setAttribute('aria-pressed', 'false');
+            favoriteButton.innerHTML = '♡ <span>Add to favorites</span>';
+        } else {
+            favorites.add(name);
+            favoriteButton.classList.add('saved');
+            favoriteButton.setAttribute('aria-pressed', 'true');
+            favoriteButton.innerHTML = '♥ <span>Saved to favorites</span>';
+        }
+    };
+
+    document.querySelector('.flower-modal').hidden = false;
+    document.body.classList.add('modal-open');
+}
+
+function closeModal(selector) {
+    document.querySelector(selector).hidden = true;
+    document.body.classList.remove('modal-open');
+}
+
+function renderFlowers(count) {
+    flowers.slice(loadedCount, loadedCount + count).forEach((flower) => {
+        const [name, price, image, details] = flower;
+        const card = document.createElement('article');
+        card.className = 'flower-card';
+        const singleStemNames = new Set([
+            'Pink Garden Rose', 'Golden Sunflower', 'Pink Tulip', 'Blush Peony',
+            'Pink Gerbera Daisy', 'Lavender Stem', 'White Calla Lily'
+        ]);
+        card.innerHTML = `
+            <img class="${singleStemNames.has(name) ? 'single-stem-image' : ''}" src="${image}" alt="${name} single flower stem" loading="lazy">
+            <div class="card-details"><h3>${name}</h3><p>${details}</p></div>
+            <div class="card-actions">
+                <span class="card-price">${price}</span>
+                <button class="card-add-button" type="button" aria-label="Add ${name} to basket">Add to cart</button>
+            </div>
+        `;
+
+        card.addEventListener('click', (event) => {
+            const add = event.target.closest('.card-add-button');
+
+            if (add) {
+                event.preventDefault();
+                event.stopPropagation();
+                const flowerId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                const existing = cart.get(flowerId);
+                existing ? existing.quantity++ : cart.set(flowerId, { name, price: priceNumber(price), image, quantity: 1 });
+                updateCart();
+                add.textContent = 'Added';
+                setTimeout(() => add.textContent = 'Add to cart', 700);
+            } else {
+                openModal(flower);
+            }
+        });
+
+        gallery.appendChild(card);
+    });
+
+    loadedCount = Math.min(loadedCount + count, flowers.length);
+    if (loadedCount >= flowers.length) document.querySelector('.gallery-loader').hidden = true;
+}
+
+async function loadFlowersFromAPI() {
+    try {
+        const response = await fetch(`${ADMIN_API_URL}/api/products`);
+        if (!response.ok) throw new Error('Flower API unavailable');
+        const products = await response.json();
+        const status = document.querySelector('.gallery-api-status');
+        if (status) status.textContent = 'Live inventory';
+        flowers = products.filter(product => product.status !== 'removed').map(product => {
+            const id = product.id || product.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            return [product.name, `$${Number(product.price).toFixed(0)}`, product.imageUrl || 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88', product.description || 'Single flower stem', 'A carefully selected flower with a meaningful story.', 'Perfect for thoughtful gifts and interior styling.', 'Display as a single stem in a simple vase.', '#ead6d8', '#a85d70'];
+        });
+        loadedCount = 0;
+        gallery.innerHTML = '';
+        renderFlowers(10);
+    } catch (error) {
+        console.info('Using local flower fallback.', error.message);
+        const status = document.querySelector('.gallery-api-status');
+        if (status) status.textContent = 'Preview inventory - API offline';
+        flowers = fallbackFlowers;
+        loadedCount = 0;
+        gallery.innerHTML = '';
+        renderFlowers(10);
+    }
+}
+
+if (gallery) renderFlowers(10);
+loadFlowersFromAPI();
+setInterval(loadFlowersFromAPI, 10000);
+
+const loader = document.querySelector('.gallery-loader');
+if (loader && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting || isLoadingFlowers || loadedCount >= flowers.length) return;
+
+        isLoadingFlowers = true;
+        renderFlowers(5);
+        window.setTimeout(() => {
+            isLoadingFlowers = false;
+            if (loadedCount < flowers.length && entries[0].isIntersecting) {
+                const rect = loader.getBoundingClientRect();
+                if (rect.top < window.innerHeight + 350) renderFlowers(5);
+            }
+        }, 350);
+    }, { rootMargin: '350px' }).observe(loader);
+}
+
+const backToTop = document.querySelector('.back-to-top');
+if (backToTop) {
+    window.addEventListener('scroll', () => backToTop.classList.toggle('visible', window.scrollY > 500));
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+}
+
+const flowerModal = document.querySelector('.flower-modal');
+const cartModal = document.querySelector('.cart-modal');
+const checkoutModal = document.querySelector('.checkout-modal');
+
+if (flowerModal) {
+    document.querySelector('.modal-close').addEventListener('click', () => closeModal('.flower-modal'));
+    flowerModal.addEventListener('click', (event) => {
+        if (event.target === flowerModal) closeModal('.flower-modal');
+    });
+}
+
+if (cartModal) {
+    document.querySelector('.header-cart').addEventListener('click', () => {
+        updateCart();
+        cartModal.hidden = false;
+        document.body.classList.add('modal-open');
+    });
+
+    document.querySelector('.cart-close').addEventListener('click', () => closeModal('.cart-modal'));
+    cartModal.addEventListener('click', (event) => {
+        if (event.target === cartModal) closeModal('.cart-modal');
+    });
+
+    document.querySelector('.cart-items').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+
+        const item = cart.get(button.closest('.cart-item').dataset.name);
+        button.dataset.action === 'increase' ? item.quantity++ : item.quantity--;
+        if (item.quantity <= 0) cart.delete(item.name);
+        updateCart();
+    });
+}
+
+if (checkoutModal && cartModal) {
+    document.querySelector('.checkout-button').addEventListener('click', () => {
+        if (!cart.size) {
+            document.querySelector('.checkout-status').textContent = 'Your bag is empty.';
+            return;
+        }
+
+        const total = `$${cartTotal().toFixed(2)}`;
+        document.querySelector('.checkout-total').textContent = total;
+        document.querySelector('.paypal-total').textContent = total;
+        document.querySelector('.payment-submit-total').textContent = total;
+        cartModal.hidden = true;
+        checkoutModal.hidden = false;
+    });
+
+    document.querySelector('.checkout-close').addEventListener('click', () => closeModal('.checkout-modal'));
+    checkoutModal.addEventListener('click', (event) => {
+        if (event.target === checkoutModal) closeModal('.checkout-modal');
+    });
+
+    document.querySelectorAll('input[name="paymentMethod"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+            document.querySelector('.payment-card').hidden = radio.value !== 'card' || !radio.checked;
+            document.querySelector('.payment-paypal').hidden = radio.value !== 'paypal' || !radio.checked;
+            document.querySelector('.payment-bank').hidden = radio.value !== 'bank' || !radio.checked;
+        });
+    });
+
+    document.querySelector('.paypal-button').addEventListener('click', () => {
+        document.querySelector('.payment-confirmation').textContent = `PayPal confirmed for ${document.querySelector('.checkout-total').textContent}.`;
+    });
+
+    document.querySelector('.checkout-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const method = form.querySelector('input[name="paymentMethod"]:checked').value;
+        const label = method === 'card' ? 'Card' : method === 'paypal' ? 'PayPal' : 'Bank transfer';
+        const confirmation = document.querySelector('.payment-confirmation');
+        const items = [...cart.entries()].map(([id, item]) => ({ id, quantity: item.quantity }));
+
+        try {
+            const response = await fetch(`${USER_API_URL}/api/checkout`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customer: { name: form.elements.checkoutName.value, address: form.elements.checkoutAddress.value },
+                    items,
+                    paymentMethod: method
+                })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Checkout failed.');
+            confirmation.textContent = `Payment confirmed - ${document.querySelector('.checkout-total').textContent} via ${label}. Order ${result.orderNumber} is ready.`;
+        } catch (error) {
+            const fallbackNumber = `PS-${Math.floor(100000 + Math.random() * 900000)}`;
+            confirmation.textContent = `Demo payment confirmed - ${document.querySelector('.checkout-total').textContent} via ${label}. Order ${fallbackNumber} is ready.`;
+        }
+    });
+}
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        document.querySelectorAll('.flower-modal,.cart-modal,.checkout-modal').forEach((modal) => modal.hidden = true);
+        document.body.classList.remove('modal-open');
+    }
+});
+
+updateCart();

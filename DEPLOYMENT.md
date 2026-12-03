@@ -96,6 +96,20 @@ Set these exact public URLs before deployment:
 
 The user backend forwards checkout and enquiry submissions to the super-admin API. The admin product endpoints are the shared product source when the user gallery is configured to fetch them.
 
+## Separate production folders
+
+Ready-to-deploy frontend copies are isolated under:
+
+- `production/user` - storefront production output
+- `production/super-admin` - Super Admin production output
+
+Before deployment, replace `.example.com` URLs in:
+
+- `production/user/config.js`
+- `production/super-admin/config.js`
+
+Deploy these folders to separate hosting projects. The API services remain in `user/backend` and `super-admin/backend`.
+
 ## Production requirement
 
 For real hosting, replace the in-memory data with PostgreSQL or MongoDB and restrict admin routes with authentication. Current data resets when a backend process restarts.
