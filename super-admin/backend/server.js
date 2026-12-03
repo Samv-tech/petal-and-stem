@@ -6,7 +6,10 @@ import { readStore, writeStore } from "./store.js";
 
 const app = express();
 const port = process.env.PORT || 3001;
-app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5001" }));
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5001")
+  .split(",")
+  .map((origin) => origin.trim());
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "2mb" }));
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });

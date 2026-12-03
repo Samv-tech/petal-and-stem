@@ -7,7 +7,10 @@ const app = express();
 const port = process.env.PORT || 3000;
 const adminApiUrl = process.env.ADMIN_API_URL || "http://localhost:3001";
 
-app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5000" }));
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5000")
+  .split(",")
+  .map((origin) => origin.trim());
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 const upload = multer({
@@ -42,8 +45,13 @@ const flowers = [
 
 const orders = [];
 
-app.get("/api/health", (_request, response) => {
-  response.json({ status: "ok", service: "Petal & Stem API" });
+app.get("/api/health", async (_request, response) => {
+  let admin = { status: "offline", url: adminApiUrl };
+  try {
+    const upstream = await fetch(`${adminApiUrl}/api/health`);
+    if (upstream.ok) admin = { status: "connected", url: adminApiUrl, ...(await upstream.json()) };
+  } catch (_error) {}
+  response.json({ status: "ok", service: "Petal & Stem API", admin });
 });
 
 app.get("/api/flowers", async (_request, response, next) => {
@@ -56,10 +64,15 @@ app.get("/api/flowers", async (_request, response, next) => {
   }
 });
 
-app.get("/api/flowers/:id", (request, response) => {
-  const flower = flowers.find((item) => item.id === request.params.id);
-  if (!flower) return response.status(404).json({ error: "Flower not found." });
-  response.json(flower);
+app.get("/api/flowers/:id", async (request, response, next) => {
+  try {
+    const upstream = await fetch(`${adminApiUrl}/api/products/${request.params.id}`);
+    if (upstream.status === 404) return response.status(404).json({ error: "Flower not found." });
+    if (!upstream.ok) throw new Error("Admin product service unavailable.");
+    response.json(await upstream.json());
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.post("/api/inquiries", upload.single("image"), async (request, response, next) => {
