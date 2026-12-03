@@ -1,5 +1,12 @@
 # Petal &amp; Stem Deployment
 
+## Live Vercel URLs
+
+- User storefront: https://petal-user-store-a7nug7ri9-samv-tech.vercel.app
+- Super Admin: https://petal-admin-six.vercel.app
+- User API: https://petal-user-24b2rppmk-samv-tech.vercel.app
+- Super Admin API: https://petal-admin-6xtdrgx3g-samv-tech.vercel.app
+
 ## Local URLs
 
 - User storefront: `http://localhost:5000`
