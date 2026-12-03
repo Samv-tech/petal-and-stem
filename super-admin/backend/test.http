@@ -1,0 +1,37 @@
+### Health
+GET http://localhost:3001/api/health
+
+### Dashboard
+GET http://localhost:3001/api/dashboard?period=monthly
+
+### Products
+GET http://localhost:3001/api/products
+
+### Create product
+POST http://localhost:3001/api/products
+Content-Type: application/json
+
+{
+  "name": "Pink Tulip",
+  "price": 52,
+  "stock": 30,
+  "category": "Tulip",
+  "description": "1 single pink tulip stem"
+}
+
+### Orders
+GET http://localhost:3001/api/orders
+
+### Update order status
+PATCH http://localhost:3001/api/orders/PS-204879/status
+Content-Type: application/json
+
+{
+  "status": "shipped"
+}
+
+### Enquiries
+GET http://localhost:3001/api/enquiries
+
+### Refunds
+GET http://localhost:3001/api/refunds

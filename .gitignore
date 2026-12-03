@@ -1,0 +1,17 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Runtime data
+**/data.json
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/

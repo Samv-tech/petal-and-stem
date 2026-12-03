@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petal & Stem - Super Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span>P&amp;S</span><strong>Petal &amp; Stem</strong></div>
+    <nav>
+      <button class="nav-link active" data-view="overview"><span>⌂</span> Overview</button>
+      <button class="nav-link" data-view="orders"><span>▣</span> Orders <b class="nav-count" id="orderCount">0</b></button>
+      <button class="nav-link" data-view="products"><span>♧</span> Products</button>
+      <button class="nav-link" data-view="messages"><span>✉</span> Messages <b class="nav-count" id="messageCount">0</b></button>
+      <button class="nav-link" data-view="analytics"><span>◫</span> Analytics</button>
+      <button class="nav-link" data-view="refunds"><span>↩</span> Refunds</button>
+    </nav>
+    <button class="sidebar-profile"><span>SA</span><div><strong>Super Admin</strong><small>sam@petalstem.com</small></div></button>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <button class="menu-toggle" type="button" aria-label="Open menu">☰</button>
+      <div><p>Tuesday, 03 December</p><h1 id="viewTitle">Overview</h1></div>
+      <div class="top-actions"><button class="icon-button" id="notificationButton" aria-label="Notifications">♢<span id="notificationCount">0</span></button><button class="primary-button" id="addProductButton">+ Add flower</button></div>
+    </header>
+
+    <section id="overview" class="view active">
+      <div class="metric-grid">
+        <article class="metric"><p>Revenue</p><h2 id="revenueMetric">$0</h2><span id="revenueChange">This period</span></article>
+        <article class="metric"><p>Orders</p><h2 id="ordersMetric">0</h2><span id="ordersChange">All statuses</span></article>
+        <article class="metric"><p>Avg. order</p><h2 id="averageMetric">$0</h2><span>Successful orders</span></article>
+        <article class="metric"><p>Refunds</p><h2 id="refundMetric">$0</h2><span id="refundCount">0 requests</span></article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="panel revenue-panel"><div class="panel-heading"><div><p>Sales overview</p><h2>Revenue</h2></div><div class="filter-group" data-chart-filter><button class="active" data-period="daily">Day</button><button data-period="weekly">Week</button><button data-period="monthly">Month</button><button data-period="yearly">Year</button></div></div><div class="chart" id="revenueChart"></div></article>
+        <article class="panel"><div class="panel-heading"><div><p>Customer demand</p><h2>Regions</h2></div></div><div id="regionList" class="region-list"></div></article>
+      </div>
+
+      <div class="dashboard-grid lower-grid">
+        <article class="panel"><div class="panel-heading"><div><p>Product performance</p><h2>Top sellers</h2></div></div><div id="topFlowers" class="rank-list"></div></article>
+        <article class="panel"><div class="panel-heading"><div><p>Recent activity</p><h2>Latest orders</h2></div><button class="text-button" data-open-view="orders">View all</button></div><div id="recentOrders" class="table-list"></div></article>
+      </div>
+    </section>
+
+    <section id="orders" class="view">
+      <div class="toolbar"><div class="search-box"><input id="orderSearch" type="search" placeholder="Search orders or customers"><button>⌕</button></div><select id="orderStatusFilter"><option value="all">All statuses</option><option value="confirmed">Successful</option><option value="processing">Processing</option><option value="refunded">Refunded</option></select></div>
+      <article class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Destination</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="orderTable"></tbody></table></div></article>
+    </section>
+
+    <section id="products" class="view"><article class="panel table-panel"><div class="panel-heading"><div><p>Inventory</p><h2>Flowers</h2></div><button class="primary-button" id="addProductButtonTwo">+ Add flower</button></div><div class="table-wrap"><table><thead><tr><th>Flower</th><th>Details</th><th>Price</th><th>Stock</th><th>Status</th><th>Action</th></tr></thead><tbody id="productTable"></tbody></table></div></article></section>
+
+    <section id="messages" class="view"><article class="panel table-panel"><div class="panel-heading"><div><p>Customer inbox</p><h2>Messages &amp; enquiries</h2></div></div><div id="messageList" class="message-list"></div></article></section>
+
+    <section id="analytics" class="view"><div class="toolbar"><div></div><div class="filter-group" data-analytics-filter><button class="active" data-period="daily">Daily</button><button data-period="weekly">Weekly</button><button data-period="monthly">Monthly</button><button data-period="yearly">Yearly</button></div></div><div class="dashboard-grid"><article class="panel"><div class="panel-heading"><div><p>Sales</p><h2>Revenue trend</h2></div></div><div class="chart" id="analyticsChart"></div></article><article class="panel"><div class="panel-heading"><div><p>Top demand</p><h2>Regions</h2></div></div><div id="analyticsRegions" class="region-list"></div></article></div></section>
+
+    <section id="refunds" class="view"><article class="panel table-panel"><div class="panel-heading"><div><p>Returns</p><h2>Refund requests</h2></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody id="refundTable"></tbody></table></div></article></section>
+  </main>
+
+  <div class="drawer" id="notificationDrawer"><div class="drawer-header"><h2>Notifications</h2><button class="close-button" data-close="notificationDrawer">×</button></div><div id="notificationList" class="notification-list"></div></div>
+
+  <div class="modal" id="productModal" hidden><form class="modal-panel" id="productForm"><div class="modal-header"><div><p>Inventory</p><h2 id="productModalTitle">Add flower</h2></div><button type="button" class="close-button" data-close="productModal">×</button></div><div class="form-grid"><label>Flower name<input name="name" required></label><label>Price ($)<input name="price" type="number" min="1" step="0.01" required></label><label>Stock quantity<input name="stock" type="number" min="0" required></label><label>Category<select name="category"><option>Rose</option><option>Tulip</option><option>Peony</option><option>Orchid</option><option>Wildflower</option><option>Sunflower</option></select></label><label class="full-field">Description<textarea name="description" rows="4" required></textarea></label><label class="full-field">Flower image<input name="image" type="file" accept="image/jpeg,image/png,image/webp"><span class="upload-note">JPG, PNG or WebP up to 5 MB</span></label></div><div class="modal-actions"><button type="button" class="secondary-button" data-close="productModal">Cancel</button><button type="submit" class="primary-button">Save flower</button></div></form></div>
+
+  <div class="modal" id="orderModal" hidden><article class="modal-panel"><div class="modal-header"><div><p>Order details</p><h2 id="orderModalTitle"></h2></div><button type="button" class="close-button" data-close="orderModal">×</button></div><div id="orderDetails"></div></article></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

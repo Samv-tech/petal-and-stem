@@ -1,0 +1,12 @@
+{
+  "name": "petal-and-stem-super-admin",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "npx serve . -l 5001",
+    "build": "echo Super Admin static build is ready"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}

@@ -1,0 +1,20 @@
+### Health
+GET http://localhost:3000/api/health
+
+### Flowers
+GET http://localhost:3000/api/flowers
+
+### Checkout
+POST http://localhost:3000/api/checkout
+Content-Type: application/json
+
+{
+  "customer": {
+    "name": "Sam Tester",
+    "address": "18 Willow Lane, Portland"
+  },
+  "items": [
+    { "id": "pink-garden-rose", "quantity": 2 }
+  ],
+  "paymentMethod": "card"
+}

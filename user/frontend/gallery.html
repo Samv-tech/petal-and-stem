@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Browse and shop seasonal flowers from Petal & Stem.">
+    <title>Flower Gallery | Petal & Stem</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="example.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="index.html" aria-label="Petal and Stem home">
+            <span class="brand-mark">P&amp;S</span>
+            <span>Petal &amp; Stem</span>
+        </a>
+        <nav id="main-nav" class="main-nav" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a class="active" href="gallery.html">Gallery</a>
+            <a href="index.html#experiences">Experiences</a>
+            <a href="index.html#contact">Contact us</a>
+        </nav>
+        <div class="header-actions">
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+                <span></span><span></span>
+                <span class="sr-only">Open menu</span>
+            </button>
+            <button class="header-cart" type="button" aria-label="Open cart">
+                <span class="cart-label" aria-hidden="true">Bag</span>
+                <span class="cart-icon" aria-hidden="true">&#128722;</span>
+                <span class="cart-count">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section class="gallery-section gallery-page" aria-labelledby="gallery-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">The flower bar</p>
+                    <h1 id="gallery-title">Our flowers</h1>
+                </div>
+                <p>Fresh seasonal stems, arranged and wrapped with care.</p>
+                <p class="gallery-api-status" role="status">Checking flower inventory...</p>
+            </div>
+            <div class="gallery-grid" aria-live="polite"></div>
+            <div class="gallery-loader" aria-label="Load more flowers"><span></span><span></span><span></span></div>
+        </section>
+    </main>
+
+    <footer>
+        <a class="brand footer-brand" href="index.html">Petal &amp; Stem</a>
+        <p>Flowers, made slowly.</p>
+        <p>© 2026 Petal &amp; Stem · Created by Samv_tech</p>
+    </footer>
+
+    <button class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
+
+    <div class="flower-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+        <article class="flower-modal-content">
+            <button class="modal-close" type="button" aria-label="Close flower details">×</button>
+            <img class="modal-image" src="" alt="">
+            <div class="modal-copy">
+                <p class="eyebrow">Flower story</p>
+                <h2 id="modal-title"></h2>
+                <p class="modal-description"></p>
+                <div class="modal-grid">
+                    <section><h3>History</h3><p class="modal-history"></p></section>
+                    <section><h3>Perfect for</h3><p class="modal-uses"></p></section>
+                    <section><h3>Design inspiration</h3><p class="modal-inspiration"></p></section>
+                    <section class="packaging-section">
+                        <h3>Packaging preview</h3>
+                        <div class="modal-packaging" role="img" aria-label="Hand-wrapped bouquet packaging preview">
+                            <img class="packaging-bouquet" src="" alt="">
+                            <span class="tissue tissue-left"></span><span class="tissue tissue-right"></span><span class="packaging-ribbon"></span>
+                        </div>
+                    </section>
+                </div>
+                <div class="modal-actions">
+                    <button class="modal-favorite-button" type="button" aria-pressed="false">♡ <span>Add to favorites</span></button>
+                    <button class="modal-cart-button" type="button">Add to cart</button>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <div class="cart-modal" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+        <article class="cart-panel">
+            <div class="cart-header"><div><p class="eyebrow">Your selection</p><h2 id="cart-title">Shopping bag</h2></div><button class="cart-close" type="button" aria-label="Close cart">×</button></div>
+            <div class="cart-items"></div>
+            <div class="cart-footer"><div class="cart-total"><span>Total</span><strong>$0.00</strong></div><button class="checkout-button" type="button">Checkout</button><p class="checkout-status" role="status" aria-live="polite"></p></div>
+        </article>
+    </div>
+
+    <div class="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title" hidden>
+        <article class="checkout-panel">
+            <button class="checkout-close" type="button" aria-label="Close checkout">×</button>
+            <div class="checkout-heading"><p class="eyebrow">Secure checkout</p><h2 id="checkout-title">Complete your order</h2><p>Order total: <strong class="checkout-total">$0.00</strong></p></div>
+            <form class="checkout-form">
+                <div class="checkout-fields">
+                    <label>Full name<input name="checkoutName" type="text" autocomplete="name" required></label>
+                    <label>Delivery address<textarea name="checkoutAddress" rows="3" autocomplete="street-address" required></textarea></label>
+                </div>
+                <fieldset class="payment-methods">
+                    <legend>Payment method</legend>
+                    <label><input type="radio" name="paymentMethod" value="card" checked> Card</label>
+                    <label><input type="radio" name="paymentMethod" value="paypal"> PayPal</label>
+                    <label><input type="radio" name="paymentMethod" value="bank"> Bank transfer</label>
+                </fieldset>
+                <div class="payment-panel payment-card">
+                    <label>Card number<input name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242"></label>
+                    <div class="card-details-row"><label>Expiry<input name="cardExpiry" inputmode="numeric" placeholder="MM / YY"></label><label>CVC<input name="cardCvc" inputmode="numeric" placeholder="123"></label></div>
+                </div>
+                <div class="payment-panel payment-paypal" hidden><p>Confirm <strong class="paypal-total">$0.00</strong> through PayPal.</p><button class="paypal-button" type="button">Continue with PayPal</button></div>
+                <div class="payment-panel payment-bank" hidden><p>Transfer the exact amount:</p><dl class="bank-details"><div><dt>Account name</dt><dd>Petal &amp; Stem</dd></div><div><dt>Account number</dt><dd>2041 5566 9910</dd></div><div><dt>Sort code</dt><dd>12-34-56</dd></div><div><dt>Reference</dt><dd>PS-ORDER</dd></div></dl></div>
+                <button class="confirm-payment" type="submit">Pay <span class="payment-submit-total">$0.00</span></button>
+                <p class="payment-confirmation" role="status" aria-live="polite"></p>
+            </form>
+        </article>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="gallery.js"></script>
+</body>
+</html>

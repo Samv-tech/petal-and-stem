@@ -1,0 +1,13 @@
+{
+  "name": "petal-and-stem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static flower shop landing page and gallery",
+  "scripts": {
+    "start": "npx serve . -l 5000",
+    "build": "echo User storefront static build is ready"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}

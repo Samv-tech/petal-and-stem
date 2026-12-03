@@ -1,0 +1,87 @@
+# Petal &amp; Stem Deployment
+
+## Local URLs
+
+- User storefront: `http://localhost:5000`
+- User API: `http://localhost:3000`
+- Super Admin: `http://localhost:5001`
+- Super Admin API: `http://localhost:3001`
+
+## Run locally
+
+You must start both APIs, then open both frontends through a local server.
+
+```powershell
+cd super-admin/backend
+npm install
+npm start
+
+cd ../frontend
+npm install
+npm start
+
+cd ../../user/backend
+npm install
+npm start
+
+cd ../frontend
+npm install
+npm start
+```
+
+Alternative local process order:
+
+```powershell
+cd user/backend
+npm install
+npm start
+
+cd ../frontend
+npm install
+npm start
+
+cd ../../super-admin/backend
+npm install
+npm start
+
+cd ../frontend
+npm install
+npm start
+```
+
+## Environment variables
+
+User backend:
+
+- `PORT=3000`
+- `FRONTEND_URL=https://your-storefront-domain.com`
+- `ADMIN_API_URL=https://your-admin-api-domain.com`
+
+User frontend `config.js`:
+
+- `USER_API_URL=https://your-storefront-api-domain.com`
+- `ADMIN_API_URL=https://your-admin-api-domain.com`
+
+Super Admin backend:
+
+- `PORT=3001`
+- `FRONTEND_URL=https://your-admin-domain.com`
+
+Super Admin frontend `config.js`:
+
+- `ADMIN_API_URL=https://your-admin-api-domain.com`
+
+## Separate hosting
+
+Deploy these as separate services:
+
+1. `user/frontend` as a static storefront site.
+2. `user/backend` as a Node API service.
+3. `super-admin/frontend` as a static dashboard site.
+4. `super-admin/backend` as a Node API service.
+
+The user backend forwards checkout and enquiry submissions to the super-admin API. The admin product endpoints are the shared product source when the user gallery is configured to fetch them.
+
+## Production requirement
+
+For real hosting, replace the in-memory data with PostgreSQL or MongoDB and restrict admin routes with authentication. Current data resets when a backend process restarts.

@@ -1,0 +1,3 @@
+window.APP_CONFIG = {
+  ADMIN_API_URL: "http://localhost:3001"
+};
