@@ -164,6 +164,10 @@ app.use((error, _request, response, _next) => {
   response.status(error.status || 500).json({ error: error.message || "Server error." });
 });
 
-app.listen(port, () => {
-  console.log(`Petal & Stem API running at http://localhost:${port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Petal & Stem API running at http://localhost:${port}`);
+  });
+}
+
+export default app;
