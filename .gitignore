@@ -7,6 +7,12 @@
 node_modules/
 **/node_modules/
 dist/
+deploy-user/
+deploy-super-admin/
+public/
+**/public/
+.vercel/
+**/.vercel/
 
 # Runtime data
 **/data.json
@@ -16,3 +22,5 @@ dist/
 .DS_Store
 Thumbs.db
 .vscode/
+.vercel
+.env*
