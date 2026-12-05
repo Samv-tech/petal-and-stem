@@ -109,6 +109,15 @@ if (contactForm) {
 
     contactForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (contactForm.dataset.submitting === 'true') return;
+
+        contactForm.dataset.submitting = 'true';
+        const submitButton = contactForm.querySelector('button[type="submit"]');
+        const status = document.querySelector('.form-status');
+        const buttonLabel = submitButton.textContent;
+        submitButton.disabled = true;
+        submitButton.textContent = 'Sending...';
+        status.textContent = 'Sending your inquiry...';
         const formData = new FormData(contactForm);
 
         try {
@@ -117,14 +126,18 @@ if (contactForm) {
                 body: formData
             });
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Enquiry could not be sent.');
-            document.querySelector('.form-status').textContent = 'Thank you - your enquiry was submitted successfully.';
+            if (!response.ok) throw new Error(result.error || 'Inquiry could not be sent.');
+            status.textContent = 'Thank you - your inquiry was submitted successfully.';
+            contactForm.reset();
+            preview.hidden = true;
+            previewImage.removeAttribute('src');
         } catch (error) {
-            document.querySelector('.form-status').textContent = 'Your enquiry is saved in demo mode.';
+            console.error('Could not submit inquiry:', error);
+            status.textContent = `We couldn't send your inquiry. Please try again. ${error.message}`;
+        } finally {
+            contactForm.dataset.submitting = 'false';
+            submitButton.disabled = false;
+            submitButton.textContent = buttonLabel;
         }
-
-        contactForm.reset();
-        preview.hidden = true;
-        previewImage.removeAttribute('src');
     });
 }

@@ -60,7 +60,48 @@ document.getElementById('notificationButton').addEventListener('click',()=>docum
 function openProductModal(index=-1){const modal=document.getElementById('productModal');const form=document.getElementById('productForm');form.reset();form.dataset.editIndex=index>=0?String(index):'';document.getElementById('productModalTitle').textContent=index>=0?'Edit flower':'Add flower';if(index>=0){const product=state.products[index];for(const key of ['name','price','stock','category','description'])if(form.elements[key])form.elements[key].value=product[key]||''}modal.hidden=false}
 [document.getElementById('addProductButton'),document.getElementById('addProductButtonTwo')].forEach(button=>button?.addEventListener('click',()=>openProductModal()));
 
-document.getElementById('productForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const data=Object.fromEntries(new FormData(form).entries());const product={name:data.name,price:Number(data.price),stock:Number(data.stock),category:data.category,description:data.description,image:''};const index=form.dataset.editIndex===''?-1:Number(form.dataset.editIndex);try{let response;if(index>=0){const existing=state.products[index];response=await fetch(`${ADMIN_API_URL}/api/products/${existing.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(product)})}else{response=await fetch(`${ADMIN_API_URL}/api/products`,{method:'POST',body:new FormData(form)})}if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not save product.')}document.getElementById('productModal').hidden=true;await syncAdminData()}catch(error){window.alert(error.message||'Could not save product.')}});
+document.getElementById('productForm').addEventListener('submit', async event => {
+ event.preventDefault();
+ const form = event.currentTarget;
+ if (form.dataset.submitting === 'true') return;
+
+ form.dataset.submitting = 'true';
+ const submitButton = form.querySelector('button[type="submit"]');
+ const buttonLabel = submitButton.textContent;
+ submitButton.disabled = true;
+ submitButton.textContent = 'Saving...';
+ const data = Object.fromEntries(new FormData(form).entries());
+ const product = { name: data.name, price: Number(data.price), stock: Number(data.stock), category: data.category, description: data.description, image: '' };
+ const index = form.dataset.editIndex === '' ? -1 : Number(form.dataset.editIndex);
+ try {
+  let response;
+  if (index >= 0) {
+   const existing = state.products[index];
+   response = await fetch(`${ADMIN_API_URL}/api/products/${existing.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(product)
+   });
+  } else {
+   response = await fetch(`${ADMIN_API_URL}/api/products`, {
+    method: 'POST',
+    body: new FormData(form)
+   });
+  }
+  if (!response.ok) {
+   const result = await response.json();
+   throw new Error(result.error || 'Could not save product.');
+  }
+  document.getElementById('productModal').hidden = true;
+  await syncAdminData();
+ } catch (error) {
+  window.alert(error.message || 'Could not save product.');
+ } finally {
+  form.dataset.submitting = 'false';
+  submitButton.disabled = false;
+  submitButton.textContent = buttonLabel;
+ }
+});
 
 async function readApiResponse(response){const result=await response.json();if(!response.ok)throw new Error(result.error||'Admin API request failed.');return result}
 async function syncAdminData(){
