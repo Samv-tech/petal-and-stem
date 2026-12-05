@@ -104,34 +104,17 @@ app.post("/api/checkout", async (request, response, next) => {
   if (!["card", "paypal", "bank"].includes(paymentMethod)) {
     return response.status(400).json({ error: "Payment method is invalid." });
   }
+  if (items.some((item) =>
+    !item ||
+    typeof item.id !== "string" ||
+    !Number.isSafeInteger(Number(item.quantity)) ||
+    Number(item.quantity) < 1
+  )) {
+    return response.status(400).json({ error: "Every cart item must have a product ID and positive whole-number quantity." });
+  }
 
   try {
-    const sharedProductsResponse = await fetch(`${adminApiUrl}/api/products`);
-    if (!sharedProductsResponse.ok) throw new Error("Shared product service unavailable.");
-    const sharedProducts = await sharedProductsResponse.json();
-
-    const validatedItems = [];
-    for (const item of items) {
-      const flower = sharedProducts.find((entry) =>
-        entry.id === item.id ||
-        entry.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") === item.id
-      );
-      if (!flower) return response.status(400).json({ error: `Unknown flower: ${item.id}` });
-      const quantity = Number(item.quantity);
-      if (!Number.isInteger(quantity) || quantity < 1) {
-        return response.status(400).json({ error: "Invalid quantity." });
-      }
-      validatedItems.push({
-        id: flower.id || item.id,
-        name: flower.name,
-        price: Number(flower.price),
-        quantity
-      });
-    }
-
-    const total = validatedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const orderNumber = `PS-${randomUUID()}`;
-    const createdAt = new Date().toISOString();
     const upstream = await fetch(`${adminApiUrl}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -141,15 +124,13 @@ app.post("/api/checkout", async (request, response, next) => {
         email: customer.email || "",
         address: customer.address,
         region: customer.region || "Unspecified",
-        items: validatedItems,
-        total,
+        items,
         status: "confirmed",
-        paymentMethod,
-        createdAt
+        paymentMethod
       })
     });
     const result = await upstream.json();
-    if (!upstream.ok) throw new Error(result.error || "Admin order service unavailable.");
+    if (!upstream.ok) return response.status(upstream.status).json(result);
     response.status(201).json({
       orderNumber: result.id,
       status: result.status,
@@ -157,7 +138,8 @@ app.post("/api/checkout", async (request, response, next) => {
       items: result.items,
       paymentMethod: result.paymentMethod,
       total: result.total,
-      createdAt: result.createdAt
+      createdAt: result.createdAt,
+      inventory: result.inventory
     });
   } catch (error) {
     next(error);

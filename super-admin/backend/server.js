@@ -1,9 +1,9 @@
-import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import multer from "multer";
 import {
   checkStore,
+  createOrderWithInventory,
   deleteRecord,
   getRecord,
   initializeStore,
@@ -79,6 +79,7 @@ app.get("/api/dashboard", async (request, response, next) => {
       refunds: refunds.length,
       regions,
       recentOrders: orders.slice(0, 5),
+      salesSeries: buildSalesSeries(successful, period),
       topProducts: topProducts(orders),
       leastProducts: leastProducts(orders)
     });
@@ -105,6 +106,57 @@ function requestPeriod(period) {
   return ["daily", "weekly", "monthly", "yearly"].includes(period) ? period : "daily";
 }
 
+function startOfWeek(date) {
+  const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  return start;
+}
+
+function salesBucket(date, period) {
+  if (period === "daily") return date.toISOString().slice(0, 10);
+  if (period === "weekly") return startOfWeek(date).toISOString().slice(0, 10);
+  if (period === "monthly") return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  return String(date.getUTCFullYear());
+}
+
+function buildSalesSeries(orders, period) {
+  const now = new Date();
+  const buckets = Array.from({ length: 7 }, (_, index) => {
+    const offset = index - 6;
+    let start;
+    if (period === "daily") {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
+    } else if (period === "weekly") {
+      start = startOfWeek(now);
+      start.setUTCDate(start.getUTCDate() + offset * 7);
+    } else if (period === "monthly") {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+    } else {
+      start = new Date(Date.UTC(now.getUTCFullYear() + offset, 0, 1));
+    }
+
+    const label = period === "daily"
+      ? new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(start)
+      : period === "weekly"
+        ? `${start.getUTCMonth() + 1}/${start.getUTCDate()}`
+        : period === "monthly"
+          ? new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(start)
+          : String(start.getUTCFullYear());
+
+    return { key: salesBucket(start, period), label, value: 0 };
+  });
+  const bucketByKey = new Map(buckets.map((bucket) => [bucket.key, bucket]));
+
+  for (const order of orders) {
+    const createdAt = new Date(order.createdAt);
+    if (Number.isNaN(createdAt.getTime())) continue;
+    const bucket = bucketByKey.get(salesBucket(createdAt, period));
+    if (bucket) bucket.value = Math.round((bucket.value + Number(order.total)) * 100) / 100;
+  }
+
+  return buckets.map(({ label, value }) => ({ label, value }));
+}
+
 app.get("/api/products", async (_request, response, next) => {
   try {
     response.json(await listRecords("products"));
@@ -128,7 +180,7 @@ app.post("/api/products", upload.single("image"), async (request, response, next
   const numericPrice = Number(price);
   const numericStock = Number(stock || 0);
   if (!name?.trim() || !description?.trim() || !Number.isFinite(numericPrice) || numericPrice <= 0 ||
-      !Number.isInteger(numericStock) || numericStock < 0) {
+      !Number.isInteger(numericStock) || numericStock < 0 || numericStock > 2147483647) {
     return response.status(400).json({ error: "A name, description, positive price, and valid stock quantity are required." });
   }
 
@@ -170,7 +222,7 @@ app.put("/api/products/:id", async (request, response, next) => {
   }
   if (changes.stock !== undefined) {
     changes.stock = Number(changes.stock);
-    if (!Number.isInteger(changes.stock) || changes.stock < 0) {
+    if (!Number.isInteger(changes.stock) || changes.stock < 0 || changes.stock > 2147483647) {
       return response.status(400).json({ error: "Product stock must be a non-negative whole number." });
     }
   }
@@ -203,11 +255,28 @@ app.get("/api/orders", async (_request, response, next) => {
 
 app.post("/api/orders", async (request, response, next) => {
   const order = request.body;
-  if (!order.id || !order.customer || !order.address || !Array.isArray(order.items)) {
+  if (typeof order.id !== "string" || !order.id.trim() ||
+      typeof order.customer !== "string" || !order.customer.trim() ||
+      typeof order.address !== "string" || !order.address.trim() ||
+      !Array.isArray(order.items) || order.items.length === 0) {
     return response.status(400).json({ error: "Invalid order payload." });
   }
+  if (order.paymentMethod && !["card", "paypal", "bank"].includes(order.paymentMethod)) {
+    return response.status(400).json({ error: "Invalid payment method." });
+  }
   try {
-    response.status(201).json(await insertRecord("orders", order));
+    const result = await createOrderWithInventory({
+      id: order.id.trim(),
+      customer: order.customer.trim(),
+      email: typeof order.email === "string" ? order.email : "",
+      address: order.address.trim(),
+      region: typeof order.region === "string" && order.region.trim() ? order.region.trim() : "Unspecified",
+      status: "confirmed",
+      paymentMethod: order.paymentMethod || "card",
+      createdAt: new Date().toISOString(),
+      items: order.items
+    });
+    response.status(201).json({ ...result.order, inventory: result.inventory });
   } catch (error) {
     next(error);
   }

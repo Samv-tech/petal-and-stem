@@ -46,7 +46,35 @@ let loadedCount = 0;
 let isLoadingFlowers = false;
 
 function priceNumber(price) {
-    return Number(price.replace('$', ''));
+    return Number(String(price).replace('$', ''));
+}
+
+function flowerId(flower) {
+    return flower[9] || flower[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function flowerStock(flower) {
+    const stock = Number(flower[10]);
+    return flower[10] !== undefined && Number.isSafeInteger(stock) && stock >= 0 ? stock : null;
+}
+
+function addFlowerToCart(flower) {
+    const [name, price, image] = flower;
+    const id = flowerId(flower);
+    const stock = flowerStock(flower);
+    const existing = cart.get(id);
+    if (stock !== null && (existing?.quantity || 0) >= stock) {
+        updateCart();
+        return;
+    }
+
+    if (existing) {
+        existing.quantity++;
+        existing.stock = stock;
+    } else {
+        cart.set(id, { id, name, price: priceNumber(price), image, stock, quantity: 1 });
+    }
+    updateCart();
 }
 
 function cartTotal() {
@@ -62,16 +90,39 @@ function updateCart() {
     document.querySelector('.cart-total strong').textContent = `$${total.toFixed(2)}`;
 
     document.querySelector('.cart-items').innerHTML = items.length ? items.map((item) => `
-        <article class="cart-item" data-name="${item.name}">
+        <article class="cart-item" data-id="${item.id}">
             <img src="${item.image}" alt="${item.name}">
             <div class="cart-item-copy"><h3>${item.name}</h3><span>$${(item.price * item.quantity).toFixed(2)}</span></div>
             <div class="quantity-control">
                 <button type="button" data-action="decrease" aria-label="Reduce ${item.name} quantity">−</button>
                 <strong>${item.quantity}</strong>
-                <button type="button" data-action="increase" aria-label="Increase ${item.name} quantity">+</button>
+                <button type="button" data-action="increase" aria-label="Increase ${item.name} quantity" ${item.stock !== null && item.quantity >= item.stock ? 'disabled' : ''}>+</button>
             </div>
         </article>
     `).join('') : '<p class="empty-cart">Your bag is empty.</p>';
+
+    document.querySelectorAll('.card-add-button').forEach((button) => {
+        const id = button.closest('.flower-card').dataset.productId;
+        const product = flowers.find((flower) => flowerId(flower) === id);
+        const stock = product ? flowerStock(product) : null;
+        const quantity = cart.get(id)?.quantity || 0;
+        const unavailable = stock === 0;
+        const atLimit = stock !== null && quantity >= stock;
+        button.disabled = unavailable || atLimit;
+        button.textContent = unavailable ? 'Out of stock' : atLimit ? 'In bag' : 'Add to cart';
+    });
+
+    const modalCartButton = document.querySelector('.modal-cart-button');
+    const modalProductId = modalCartButton.dataset.productId;
+    if (modalProductId) {
+        const product = flowers.find((flower) => flowerId(flower) === modalProductId);
+        const stock = product ? flowerStock(product) : cart.get(modalProductId)?.stock ?? null;
+        const quantity = cart.get(modalProductId)?.quantity || 0;
+        const unavailable = stock === 0;
+        const atLimit = stock !== null && quantity >= stock;
+        modalCartButton.disabled = unavailable || atLimit;
+        modalCartButton.textContent = unavailable ? 'Out of stock' : atLimit ? 'In bag' : 'Add to cart';
+    }
 }
 
 function openModal(flower) {
@@ -96,15 +147,10 @@ function openModal(flower) {
     favoriteButton.innerHTML = isFavorite ? '♥ <span>Saved to favorites</span>' : '♡ <span>Add to favorites</span>';
 
     const cartButton = document.querySelector('.modal-cart-button');
-    cartButton.textContent = 'Add to cart';
-    cartButton.onclick = () => {
-        const flowerId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-        const existing = cart.get(flowerId);
-        existing ? existing.quantity++ : cart.set(flowerId, { name, price: priceNumber(price), image, quantity: 1 });
-        updateCart();
-        cartButton.textContent = 'Added';
-        setTimeout(() => cartButton.textContent = 'Add to cart', 700);
-    };
+    cartButton.dataset.productId = flowerId(flower);
+    cartButton.textContent = flowerStock(flower) === 0 ? 'Out of stock' : 'Add to cart';
+    cartButton.disabled = flowerStock(flower) === 0;
+    cartButton.onclick = () => addFlowerToCart(flower);
 
     favoriteButton.onclick = () => {
         if (favorites.has(name)) {
@@ -132,8 +178,10 @@ function closeModal(selector) {
 function renderFlowers(count) {
     flowers.slice(loadedCount, loadedCount + count).forEach((flower) => {
         const [name, price, image, details] = flower;
+        const stock = flowerStock(flower);
         const card = document.createElement('article');
         card.className = 'flower-card';
+        card.dataset.productId = flowerId(flower);
         const singleStemNames = new Set([
             'Pink Garden Rose', 'Golden Sunflower', 'Pink Tulip', 'Blush Peony',
             'Pink Gerbera Daisy', 'Lavender Stem', 'White Calla Lily'
@@ -141,9 +189,10 @@ function renderFlowers(count) {
         card.innerHTML = `
             <img class="${singleStemNames.has(name) ? 'single-stem-image' : ''}" src="${image}" alt="${name} single flower stem" loading="lazy">
             <div class="card-details"><h3>${name}</h3><p>${details}</p></div>
+            <span class="card-stock" ${stock === 0 ? 'data-unavailable' : ''}>${stock === null ? 'Availability checked at checkout' : stock === 0 ? 'Out of stock' : `${stock} available`}</span>
             <div class="card-actions">
                 <span class="card-price">${price}</span>
-                <button class="card-add-button" type="button" aria-label="Add ${name} to basket">Add to cart</button>
+                <button class="card-add-button" type="button" aria-label="Add ${name} to basket" ${stock === 0 ? 'disabled' : ''}>${stock === 0 ? 'Out of stock' : 'Add to cart'}</button>
             </div>
         `;
 
@@ -153,12 +202,7 @@ function renderFlowers(count) {
             if (add) {
                 event.preventDefault();
                 event.stopPropagation();
-                const flowerId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                const existing = cart.get(flowerId);
-                existing ? existing.quantity++ : cart.set(flowerId, { name, price: priceNumber(price), image, quantity: 1 });
-                updateCart();
-                add.textContent = 'Added';
-                setTimeout(() => add.textContent = 'Add to cart', 700);
+                addFlowerToCart(flower);
             } else {
                 openModal(flower);
             }
@@ -172,19 +216,38 @@ function renderFlowers(count) {
 }
 
 async function loadFlowersFromAPI() {
+    if (isLoadingFlowers) return;
+    isLoadingFlowers = true;
     try {
         const response = await fetch(`${ADMIN_API_URL}/api/products`);
         if (!response.ok) throw new Error('Flower API unavailable');
         const products = await response.json();
         const status = document.querySelector('.gallery-api-status');
         if (status) status.textContent = 'Live inventory';
-        flowers = products.filter(product => product.status !== 'removed').map(product => {
+        const updatedFlowers = products.filter(product => product.status !== 'removed').map(product => {
             const id = product.id || product.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            return [product.name, `$${Number(product.price).toFixed(0)}`, product.imageUrl || 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88', product.description || 'Single flower stem', 'A carefully selected flower with a meaningful story.', 'Perfect for thoughtful gifts and interior styling.', 'Display as a single stem in a simple vase.', '#ead6d8', '#a85d70'];
+            return [product.name, `$${Number(product.price).toFixed(2)}`, product.imageUrl || 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88', product.description || 'Single flower stem', 'A carefully selected flower with a meaningful story.', 'Perfect for thoughtful gifts and interior styling.', 'Display as a single stem in a simple vase.', '#ead6d8', '#a85d70', id, Number(product.stock)];
         });
-        loadedCount = 0;
-        gallery.innerHTML = '';
-        renderFlowers(10);
+        const inventoryChanged = JSON.stringify(flowers) !== JSON.stringify(updatedFlowers);
+        flowers = updatedFlowers;
+        for (const [id, item] of cart) {
+            const currentProduct = flowers.find((flower) => flowerId(flower) === id);
+            if (!currentProduct) {
+                cart.delete(id);
+                continue;
+            }
+            item.stock = flowerStock(currentProduct);
+            if (item.stock === 0) cart.delete(id);
+            else if (item.stock !== null) item.quantity = Math.min(item.quantity, item.stock);
+        }
+        if (inventoryChanged) {
+            const visibleCount = Math.max(10, loadedCount);
+            loadedCount = 0;
+            gallery.innerHTML = '';
+            document.querySelector('.gallery-loader').hidden = false;
+            renderFlowers(visibleCount);
+        }
+        updateCart();
     } catch (error) {
         console.info('Using local flower fallback.', error.message);
         const status = document.querySelector('.gallery-api-status');
@@ -193,6 +256,8 @@ async function loadFlowersFromAPI() {
         loadedCount = 0;
         gallery.innerHTML = '';
         renderFlowers(10);
+    } finally {
+        isLoadingFlowers = false;
     }
 }
 
@@ -250,9 +315,16 @@ if (cartModal) {
         const button = event.target.closest('[data-action]');
         if (!button) return;
 
-        const item = cart.get(button.closest('.cart-item').dataset.name);
-        button.dataset.action === 'increase' ? item.quantity++ : item.quantity--;
-        if (item.quantity <= 0) cart.delete(item.name);
+        const itemId = button.closest('.cart-item').dataset.id;
+        const item = cart.get(itemId);
+        if (!item) return;
+        if (button.dataset.action === 'increase') {
+            if (item.stock !== null && item.quantity >= item.stock) return;
+            item.quantity++;
+        } else {
+            item.quantity--;
+        }
+        if (item.quantity <= 0) cart.delete(itemId);
         updateCart();
     });
 }
@@ -286,7 +358,7 @@ if (checkoutModal && cartModal) {
     });
 
     document.querySelector('.paypal-button').addEventListener('click', () => {
-        document.querySelector('.payment-confirmation').textContent = `PayPal confirmed for ${document.querySelector('.checkout-total').textContent}.`;
+        document.querySelector('.checkout-form').requestSubmit();
     });
 
     document.querySelector('.checkout-form').addEventListener('submit', async (event) => {
@@ -296,6 +368,8 @@ if (checkoutModal && cartModal) {
         const label = method === 'card' ? 'Card' : method === 'paypal' ? 'PayPal' : 'Bank transfer';
         const confirmation = document.querySelector('.payment-confirmation');
         const items = [...cart.entries()].map(([id, item]) => ({ id, quantity: item.quantity }));
+        const submitButton = form.querySelector('.confirm-payment');
+        submitButton.disabled = true;
 
         try {
             const response = await fetch(`${USER_API_URL}/api/checkout`, {
@@ -309,10 +383,15 @@ if (checkoutModal && cartModal) {
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || 'Checkout failed.');
-            confirmation.textContent = `Payment confirmed - ${document.querySelector('.checkout-total').textContent} via ${label}. Order ${result.orderNumber} is ready.`;
+            confirmation.textContent = `Payment confirmed - $${Number(result.total).toFixed(2)} via ${label}. Order ${result.orderNumber} is ready.`;
+            cart.clear();
+            updateCart();
+            await loadFlowersFromAPI();
         } catch (error) {
-            const fallbackNumber = `PS-${Math.floor(100000 + Math.random() * 900000)}`;
-            confirmation.textContent = `Demo payment confirmed - ${document.querySelector('.checkout-total').textContent} via ${label}. Order ${fallbackNumber} is ready.`;
+            confirmation.textContent = `We couldn't save your order. Please try again. ${error.message}`;
+            await loadFlowersFromAPI();
+        } finally {
+            submitButton.disabled = false;
         }
     });
 }

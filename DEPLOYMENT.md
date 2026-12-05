@@ -4,8 +4,8 @@
 
 - User storefront: https://petal-user-store.vercel.app
 - Super Admin: https://petal-admin-six.vercel.app
-- User API project: https://vercel.com/samv-tech/petal-user-api
-- Super Admin API project: https://vercel.com/samv-tech/petal-admin-api
+- User API: https://petal-user-api.vercel.app
+- Super Admin API: https://petal-admin-api.vercel.app
 
 ## Local URLs
 
@@ -74,6 +74,7 @@ Super Admin backend:
 - `PORT=3001`
 - `FRONTEND_URL=https://your-admin-domain.com`
 - `DATABASE_URL=<PostgreSQL connection string>`
+- `DATABASE_URL_UNPOOLED=<direct PostgreSQL connection string>`
 
 Super Admin frontend `config.js`:
 
@@ -104,7 +105,9 @@ Set these exact public URLs before deployment:
 
 The user backend forwards checkout and enquiry submissions to the super-admin API. The admin product endpoints are the shared product source when the user gallery is configured to fetch them.
 
-The Super Admin API is the shared data service for both apps. Configure `DATABASE_URL` only on that backend; do not put database credentials in frontend configuration or the User API. It stores products, orders, enquiries, and refunds in PostgreSQL. The User API sends new orders and enquiries to it, and the Super Admin dashboard reads those same records.
+The Super Admin API is the shared data service for both apps. Configure `DATABASE_URL` and `DATABASE_URL_UNPOOLED` only on that backend; do not put database credentials in frontend configuration or the User API. The pooled URL handles application queries, while the direct URL is used for schema setup. It stores products, orders, enquiries, and refunds in PostgreSQL. The User API sends new orders and enquiries to it, and the Super Admin dashboard reads those same records.
+
+Checkout updates the order record and product inventory together in a database transaction. The Super Admin dashboard polls persisted orders and uses database-backed sales series for its reports. Product availability shown on the storefront refreshes from the same API.
 
 ## Separate production folders
 

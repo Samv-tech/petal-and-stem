@@ -1,6 +1,6 @@
 const ADMIN_API_URL = window.APP_CONFIG?.ADMIN_API_URL || "http://localhost:3001";
 
-const state={period:'daily',activeView:'overview',products:[
+const state={period:'daily',activeView:'overview',salesSeries:[],products:[
 {name:'Pink Garden Rose',price:68,stock:42,category:'Rose',description:'Single pink rose stem',image:''},
 {name:'Golden Sunflower',price:48,stock:35,category:'Sunflower',description:'Single sunflower stem',image:''},
 {name:'White Peony',price:82,stock:18,category:'Peony',description:'Single white peony stem',image:''},
@@ -21,9 +21,6 @@ const state={period:'daily',activeView:'overview',products:[
 state.products=[];state.orders=[];state.messages=[];state.refunds=[];state.notifications=[];
 
 const money=value=>`$${Number(value).toLocaleString(undefined,{maximumFractionDigits:0})}`;
-const periodData={daily:[24,31,28,42,38,54,62],weekly:[420,510,480,620,590,710,760],monthly:[2200,2600,2380,3100,3450,3900,4200],yearly:[24500,28200,31800,35600,39800,43200,48500]};
-const periodLabels={daily:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],weekly:['W1','W2','W3','W4','W5','W6','W7'],monthly:['Jan','Feb','Mar','Apr','May','Jun','Jul'],yearly:['2020','2021','2022','2023','2024','2025','2026']};
-
 function showView(view){state.activeView=view;document.querySelectorAll('.view').forEach(section=>section.classList.toggle('active',section.id===view));document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.view===view));document.getElementById('viewTitle').textContent={overview:'Overview',orders:'Orders',products:'Products',messages:'Messages',analytics:'Analytics',refunds:'Refunds'}[view];document.querySelector('.sidebar').classList.remove('open')}
 
 document.querySelectorAll('.nav-link').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
@@ -33,7 +30,7 @@ document.querySelector('.menu-toggle').addEventListener('click',()=>document.que
 function successfulOrders(){return state.orders.filter(order=>order.status==='confirmed')}
 function renderMetrics(){const revenue=successfulOrders().reduce((sum,order)=>sum+order.total,0);const average=successfulOrders().length?revenue/successfulOrders().length:0;const refunds=state.refunds.reduce((sum,refund)=>sum+(refund.status==='Pending'||refund.status==='Approved'?refund.amount:0),0);document.getElementById('revenueMetric').textContent=money(revenue);document.getElementById('ordersMetric').textContent=state.orders.length;document.getElementById('averageMetric').textContent=money(average);document.getElementById('refundMetric').textContent=money(refunds);document.getElementById('refundCount').textContent=`${state.refunds.length} requests`;document.getElementById('orderCount').textContent=state.orders.length;document.getElementById('messageCount').textContent=state.messages.length}
 
-function renderChart(containerId,period){const chart=document.getElementById(containerId);if(!chart)return;const values=periodData[period]||periodData.daily;const labels=periodLabels[period]||periodLabels.daily;const max=Math.max(...values);chart.innerHTML=values.map((value,index)=>`<div class="chart-bar"><i style="height:${Math.max(12,value/max*165)}px"></i><span>${labels[index]}</span></div>`).join('')}
+function renderChart(containerId){const chart=document.getElementById(containerId);if(!chart)return;const series=state.salesSeries;const max=Math.max(...series.map(point=>point.value),1);chart.innerHTML=series.map(point=>`<div class="chart-bar"><i style="height:${Math.max(12,point.value/max*165)}px" title="${money(point.value)}"></i><span>${point.label}</span></div>`).join('')||'<p>No order data for this period</p>'}
 
 function renderRegions(){const totals={};state.orders.forEach(order=>totals[order.region]=(totals[order.region]||0)+order.total);const entries=Object.entries(totals).sort((a,b)=>b[1]-a[1]);const max=Math.max(...entries.map(item=>item[1]),1);const html=entries.map(([region,total])=>`<div class="region-row"><strong>${region}</strong><div class="region-track"><i style="width:${total/max*100}%"></i></div><span>${money(total)}</span></div>`).join('');document.getElementById('regionList').innerHTML=html||'<p>No regional data</p>';document.getElementById('analyticsRegions').innerHTML=html||'<p>No regional data</p>'}
 
@@ -51,11 +48,11 @@ function renderRefunds(){document.getElementById('refundTable').innerHTML=state.
 
 function renderNotifications(){document.getElementById('notificationList').innerHTML=state.notifications.map(item=>`<article class="notification-item"><strong>${item.title}</strong><p>${item.text}</p><span>${item.time}</span></article>`).join('');document.getElementById('notificationCount').textContent=state.notifications.length}
 
-function renderAll(){renderMetrics();renderChart('revenueChart',state.period);renderChart('analyticsChart',state.period);renderRegions();renderTopFlowers();renderRecentOrders();renderOrders();renderProducts();renderMessages();renderRefunds();renderNotifications()}
+function renderAll(){renderMetrics();renderChart('revenueChart');renderChart('analyticsChart');renderRegions();renderTopFlowers();renderRecentOrders();renderOrders();renderProducts();renderMessages();renderRefunds();renderNotifications()}
 
 renderAll();
 
-document.querySelectorAll('[data-chart-filter] button,[data-analytics-filter] button').forEach(button=>button.addEventListener('click',()=>{const period=button.dataset.period;state.period=period;document.querySelectorAll('[data-chart-filter] button,[data-analytics-filter] button').forEach(item=>item.classList.toggle('active',item.dataset.period===period));renderChart('revenueChart',period);renderChart('analyticsChart',period)}));
+document.querySelectorAll('[data-chart-filter] button,[data-analytics-filter] button').forEach(button=>button.addEventListener('click',()=>{state.period=button.dataset.period;document.querySelectorAll('[data-chart-filter] button,[data-analytics-filter] button').forEach(item=>item.classList.toggle('active',item.dataset.period===state.period));syncAdminData()}));
 document.getElementById('orderSearch').addEventListener('input',renderOrders);document.getElementById('orderStatusFilter').addEventListener('change',renderOrders);
 
 document.getElementById('notificationButton').addEventListener('click',()=>document.getElementById('notificationDrawer').classList.add('open'));document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>{const target=document.getElementById(button.dataset.close);target.hidden=target.classList.contains('modal')?true:undefined;if(target.classList.contains('drawer'))target.classList.remove('open')}));
@@ -66,7 +63,35 @@ function openProductModal(index=-1){const modal=document.getElementById('product
 document.getElementById('productForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const data=Object.fromEntries(new FormData(form).entries());const product={name:data.name,price:Number(data.price),stock:Number(data.stock),category:data.category,description:data.description,image:''};const index=form.dataset.editIndex===''?-1:Number(form.dataset.editIndex);try{let response;if(index>=0){const existing=state.products[index];response=await fetch(`${ADMIN_API_URL}/api/products/${existing.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(product)})}else{response=await fetch(`${ADMIN_API_URL}/api/products`,{method:'POST',body:new FormData(form)})}if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not save product.')}document.getElementById('productModal').hidden=true;await syncAdminData()}catch(error){window.alert(error.message||'Could not save product.')}});
 
 async function readApiResponse(response){const result=await response.json();if(!response.ok)throw new Error(result.error||'Admin API request failed.');return result}
-async function syncAdminData(){const apiStatus=document.getElementById('adminApiStatus');try{const healthResponse=await fetch(`${ADMIN_API_URL}/api/health`);if(!healthResponse.ok)throw new Error('Admin API offline.');await healthResponse.json();if(apiStatus){apiStatus.textContent='API connected';apiStatus.className='api-status connected'}const [incomingOrders,incomingEnquiries,incomingProducts,incomingRefunds]=await Promise.all([fetch(`${ADMIN_API_URL}/api/orders`).then(readApiResponse),fetch(`${ADMIN_API_URL}/api/enquiries`).then(readApiResponse),fetch(`${ADMIN_API_URL}/api/products`).then(readApiResponse),fetch(`${ADMIN_API_URL}/api/refunds`).then(readApiResponse)]);const previousCount=state.orders.length;state.orders=incomingOrders.map(order=>({number:order.id,customer:order.customer,email:order.email||'',address:order.address,region:order.region||'Unspecified',items:(order.items||[]).map(item=>({name:item.name,qty:item.quantity||item.qty||1,price:item.price||0})),total:Number(order.total)||0,status:order.status||'confirmed',date:order.createdAt?new Date(order.createdAt).toLocaleString():'Recently'}));if(incomingOrders.length>previousCount&&previousCount>0){state.notifications.unshift({title:`New order ${incomingOrders[0].id}`,text:`${incomingOrders[0].customer} placed an order`,time:'Just now'})}const unreadCount=incomingEnquiries.filter(item=>item.unread).length;document.getElementById('messageCount').textContent=unreadCount;state.messages=incomingEnquiries.map(item=>({id:item.id,name:item.name,email:item.email,subject:item.subject||'Enquiry',message:item.message,time:item.createdAt?new Date(item.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Recently'}));state.products=incomingProducts;state.refunds=incomingRefunds.map(item=>({id:item.id,number:item.orderId||item.id,customer:item.customer,amount:Number(item.amount)||0,reason:item.reason||'',status:item.status.charAt(0).toUpperCase()+item.status.slice(1)}));renderAll()}catch(error){if(apiStatus){apiStatus.textContent='API offline';apiStatus.className='api-status offline'}console.error('Could not sync admin data:',error)}}
+async function syncAdminData(){
+ const apiStatus=document.getElementById('adminApiStatus');
+ try{
+  const healthResponse=await fetch(`${ADMIN_API_URL}/api/health`);
+  if(!healthResponse.ok)throw new Error('Admin API offline.');
+  await healthResponse.json();
+  if(apiStatus){apiStatus.textContent='API connected';apiStatus.className='api-status connected'}
+  const [incomingOrders,incomingEnquiries,incomingProducts,incomingRefunds,dashboard]=await Promise.all([
+   fetch(`${ADMIN_API_URL}/api/orders`).then(readApiResponse),
+   fetch(`${ADMIN_API_URL}/api/enquiries`).then(readApiResponse),
+   fetch(`${ADMIN_API_URL}/api/products`).then(readApiResponse),
+   fetch(`${ADMIN_API_URL}/api/refunds`).then(readApiResponse),
+   fetch(`${ADMIN_API_URL}/api/dashboard?period=${state.period}`).then(readApiResponse)
+  ]);
+  const previousCount=state.orders.length;
+  state.orders=incomingOrders.map(order=>({number:order.id,customer:order.customer,email:order.email||'',address:order.address,region:order.region||'Unspecified',items:(order.items||[]).map(item=>({name:item.name,qty:item.quantity||item.qty||1,price:item.price||0})),total:Number(order.total)||0,status:order.status||'confirmed',date:order.createdAt?new Date(order.createdAt).toLocaleString():'Recently'}));
+  if(incomingOrders.length>previousCount&&previousCount>0){state.notifications.unshift({title:`New order ${incomingOrders[0].id}`,text:`${incomingOrders[0].customer} placed an order`,time:'Just now'})}
+  const unreadCount=incomingEnquiries.filter(item=>item.unread).length;
+  document.getElementById('messageCount').textContent=unreadCount;
+  state.messages=incomingEnquiries.map(item=>({id:item.id,name:item.name,email:item.email,subject:item.subject||'Enquiry',message:item.message,time:item.createdAt?new Date(item.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Recently'}));
+  state.products=incomingProducts;
+  state.refunds=incomingRefunds.map(item=>({id:item.id,number:item.orderId||item.id,customer:item.customer,amount:Number(item.amount)||0,reason:item.reason||'',status:item.status.charAt(0).toUpperCase()+item.status.slice(1)}));
+  state.salesSeries=dashboard.salesSeries||[];
+  renderAll()
+ }catch(error){
+  if(apiStatus){apiStatus.textContent='API offline';apiStatus.className='api-status offline'}
+  console.error('Could not sync admin data:',error)
+ }
+}
 setInterval(syncAdminData,10000);syncAdminData();
 
 document.addEventListener('click',async event=>{const remove=event.target.closest('[data-remove-product]');if(remove){const product=state.products[Number(remove.dataset.removeProduct)];try{const response=await fetch(`${ADMIN_API_URL}/api/products/${product.id}`,{method:'DELETE'});if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not remove product.')}await syncAdminData()}catch(error){window.alert(error.message||'Could not remove product.')}}const edit=event.target.closest('[data-edit-product]');if(edit)openProductModal(Number(edit.dataset.editProduct));const order=event.target.closest('[data-order]');if(order){const data=state.orders.find(item=>item.number===order.dataset.order);if(!data)return;document.getElementById('orderModalTitle').textContent=data.number;document.getElementById('orderDetails').innerHTML=`<div class="order-detail-grid"><div class="detail-block"><h3>Buyer</h3><p><strong>${data.customer}</strong></p><p>${data.email}</p><p>${data.address}</p></div><div class="detail-block"><h3>Order summary</h3>${data.items.map(item=>`<p>${item.qty} × ${item.name} - ${money(item.price*item.qty)}</p>`).join('')}<p><strong>Total: ${money(data.total)}</strong></p></div></div>`;document.getElementById('orderModal').hidden=false}const refund=event.target.closest('[data-refund]');if(refund){const item=state.refunds[Number(refund.dataset.refund)];if(item?.status==='Pending'){try{const response=await fetch(`${ADMIN_API_URL}/api/refunds/${item.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'approved'})});if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not update refund.')}await syncAdminData()}catch(error){window.alert(error.message||'Could not update refund.')}}}});

@@ -18,8 +18,8 @@ The API runs at `http://localhost:3000` by default.
 - `GET /api/flowers` - all flower products
 - `GET /api/flowers/:id` - one flower product
 - `POST /api/inquiries` - multipart enquiry with optional `image`
-- `POST /api/checkout` - validate cart and create a confirmed demo order
-- `GET /api/orders/:orderNumber` - retrieve an order from memory
+- `POST /api/checkout` - create a confirmed demo order through the shared Super Admin API; prices, availability, and inventory are validated there
+- `GET /api/orders/:orderNumber` - retrieve a persisted order from the shared Super Admin API
 
 ## Frontend connection
 
