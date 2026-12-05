@@ -11,6 +11,8 @@ Petal & Stem is a static flower storefront with a separate Super Admin dashboard
 
 ## Local development
 
+The Super Admin API requires a PostgreSQL database. Before starting it, copy `super-admin/backend/.env.example` to `.env` in that folder and set `DATABASE_URL` to your PostgreSQL connection string. The User API and both frontends use that same Admin API as their shared data source.
+
 Start the Super Admin backend:
 
 ```powershell

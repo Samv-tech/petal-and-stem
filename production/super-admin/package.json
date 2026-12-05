@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "npx serve . -l 5001",
-    "build": "mkdir -p dist && cp -r index.html styles.css app.js config.js vercel.json dist/"
+    "build": "node build.js"
   },
   "devDependencies": {
     "serve": "^14.2.4"

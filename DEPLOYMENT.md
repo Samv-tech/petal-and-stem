@@ -73,6 +73,7 @@ Super Admin backend:
 
 - `PORT=3001`
 - `FRONTEND_URL=https://your-admin-domain.com`
+- `DATABASE_URL=<PostgreSQL connection string>`
 
 Super Admin frontend `config.js`:
 
@@ -103,6 +104,8 @@ Set these exact public URLs before deployment:
 
 The user backend forwards checkout and enquiry submissions to the super-admin API. The admin product endpoints are the shared product source when the user gallery is configured to fetch them.
 
+The Super Admin API is the shared data service for both apps. Configure `DATABASE_URL` only on that backend; do not put database credentials in frontend configuration or the User API. It stores products, orders, enquiries, and refunds in PostgreSQL. The User API sends new orders and enquiries to it, and the Super Admin dashboard reads those same records.
+
 ## Separate production folders
 
 Ready-to-deploy frontend copies are isolated under:
@@ -119,4 +122,4 @@ Deploy these folders to separate hosting projects. The API services remain in `u
 
 ## Production requirement
 
-For real hosting, replace the in-memory data with PostgreSQL or MongoDB and restrict admin routes with authentication. Current data resets when a backend process restarts.
+PostgreSQL must be configured before starting or deploying the Super Admin API. The API initializes its tables on startup and imports a local `data.json` file if one exists. Hosted deployments need a persistent PostgreSQL service and the `DATABASE_URL` environment variable; do not rely on local files or process memory. Restrict admin routes with authentication before exposing management endpoints publicly.

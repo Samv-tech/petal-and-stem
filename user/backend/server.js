@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import multer from "multer";
@@ -42,8 +43,6 @@ const flowers = [
   { id: "wildflower", name: "Wildflower Stem", price: 54, details: "1 single seasonal wildflower" },
   { id: "red-tulip", name: "Red Tulip", price: 44, details: "1 single red tulip stem" }
 ];
-
-const orders = [];
 
 app.get("/api/health", async (_request, response) => {
   let admin = { status: "offline", url: adminApiUrl };
@@ -94,7 +93,7 @@ app.post("/api/inquiries", upload.single("image"), async (request, response, nex
   }
 });
 
-app.post("/api/checkout", async (request, response) => {
+app.post("/api/checkout", async (request, response, next) => {
   const { customer, items, paymentMethod } = request.body;
   if (!customer?.name || !customer?.address) {
     return response.status(400).json({ error: "Full name and delivery address are required." });
@@ -106,35 +105,38 @@ app.post("/api/checkout", async (request, response) => {
     return response.status(400).json({ error: "Payment method is invalid." });
   }
 
-  const sharedProductsResponse = await fetch(`${adminApiUrl}/api/products`);
-  if (!sharedProductsResponse.ok) throw new Error("Shared product service unavailable.");
-  const sharedProducts = await sharedProductsResponse.json();
-
-  const validatedItems = items.map((item) => {
-    const flower = sharedProducts.find((entry) => entry.id === item.id || entry.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") === item.id);
-    if (!flower) throw new Error(`Unknown flower: ${item.id}`);
-    const quantity = Number(item.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid quantity.");
-    return { id: flower.id || item.id, name: flower.name, price: Number(flower.price), quantity };
-  });
-
-  const total = validatedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const order = {
-    orderNumber: `PS-${Math.floor(100000 + Math.random() * 900000)}`,
-    status: "confirmed",
-    customer,
-    items: validatedItems,
-    paymentMethod,
-    total,
-    createdAt: new Date().toISOString()
-  };
-  orders.push(order);
   try {
+    const sharedProductsResponse = await fetch(`${adminApiUrl}/api/products`);
+    if (!sharedProductsResponse.ok) throw new Error("Shared product service unavailable.");
+    const sharedProducts = await sharedProductsResponse.json();
+
+    const validatedItems = [];
+    for (const item of items) {
+      const flower = sharedProducts.find((entry) =>
+        entry.id === item.id ||
+        entry.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") === item.id
+      );
+      if (!flower) return response.status(400).json({ error: `Unknown flower: ${item.id}` });
+      const quantity = Number(item.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        return response.status(400).json({ error: "Invalid quantity." });
+      }
+      validatedItems.push({
+        id: flower.id || item.id,
+        name: flower.name,
+        price: Number(flower.price),
+        quantity
+      });
+    }
+
+    const total = validatedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const orderNumber = `PS-${randomUUID()}`;
+    const createdAt = new Date().toISOString();
     const upstream = await fetch(`${adminApiUrl}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        id: order.orderNumber,
+        id: orderNumber,
         customer: customer.name,
         email: customer.email || "",
         address: customer.address,
@@ -143,20 +145,48 @@ app.post("/api/checkout", async (request, response) => {
         total,
         status: "confirmed",
         paymentMethod,
-        createdAt: order.createdAt
+        createdAt
       })
     });
-    if (!upstream.ok) throw new Error("Admin order service unavailable.");
+    const result = await upstream.json();
+    if (!upstream.ok) throw new Error(result.error || "Admin order service unavailable.");
+    response.status(201).json({
+      orderNumber: result.id,
+      status: result.status,
+      customer,
+      items: result.items,
+      paymentMethod: result.paymentMethod,
+      total: result.total,
+      createdAt: result.createdAt
+    });
   } catch (error) {
-    console.error(error.message);
+    next(error);
   }
-  response.status(201).json(order);
 });
 
-app.get("/api/orders/:orderNumber", (request, response) => {
-  const order = orders.find((item) => item.orderNumber === request.params.orderNumber);
-  if (!order) return response.status(404).json({ error: "Order not found." });
-  response.json(order);
+app.get("/api/orders/:orderNumber", async (request, response, next) => {
+  try {
+    const upstream = await fetch(`${adminApiUrl}/api/orders/${encodeURIComponent(request.params.orderNumber)}`);
+    const result = await upstream.json();
+    if (upstream.status === 404) return response.status(404).json({ error: "Order not found." });
+    if (!upstream.ok) throw new Error(result.error || "Shared order service unavailable.");
+    response.json({
+      orderNumber: result.id,
+      status: result.status,
+      customer: {
+        name: result.customer,
+        email: result.email,
+        address: result.address,
+        region: result.region
+      },
+      items: result.items,
+      paymentMethod: result.paymentMethod,
+      total: result.total,
+      createdAt: result.createdAt
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.use((error, _request, response, _next) => {

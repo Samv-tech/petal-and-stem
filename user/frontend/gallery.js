@@ -311,8 +311,7 @@ if (checkoutModal && cartModal) {
             if (!response.ok) throw new Error(result.error || 'Checkout failed.');
             confirmation.textContent = `Payment confirmed - ${document.querySelector('.checkout-total').textContent} via ${label}. Order ${result.orderNumber} is ready.`;
         } catch (error) {
-            const fallbackNumber = `PS-${Math.floor(100000 + Math.random() * 900000)}`;
-            confirmation.textContent = `Demo payment confirmed - ${document.querySelector('.checkout-total').textContent} via ${label}. Order ${fallbackNumber} is ready.`;
+            confirmation.textContent = `We couldn't save your order. Please try again. ${error.message}`;
         }
     });
 }
