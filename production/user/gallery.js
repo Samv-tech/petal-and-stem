@@ -230,15 +230,26 @@ async function loadFlowersFromAPI() {
         });
         const inventoryChanged = JSON.stringify(flowers) !== JSON.stringify(updatedFlowers);
         flowers = updatedFlowers;
+        let cartChanged = false;
         for (const [id, item] of cart) {
             const currentProduct = flowers.find((flower) => flowerId(flower) === id);
             if (!currentProduct) {
                 cart.delete(id);
+                cartChanged = true;
                 continue;
             }
-            item.stock = flowerStock(currentProduct);
-            if (item.stock === 0) cart.delete(id);
-            else if (item.stock !== null) item.quantity = Math.min(item.quantity, item.stock);
+            const stock = flowerStock(currentProduct);
+            if (item.stock !== stock) {
+                item.stock = stock;
+                cartChanged = true;
+            }
+            if (stock === 0) {
+                cart.delete(id);
+                cartChanged = true;
+            } else if (stock !== null && item.quantity > stock) {
+                item.quantity = stock;
+                cartChanged = true;
+            }
         }
         if (inventoryChanged) {
             const visibleCount = Math.max(10, loadedCount);
@@ -247,15 +258,15 @@ async function loadFlowersFromAPI() {
             document.querySelector('.gallery-loader').hidden = false;
             renderFlowers(visibleCount);
         }
-        updateCart();
+        if (inventoryChanged || cartChanged) updateCart();
     } catch (error) {
-        console.info('Using local flower fallback.', error.message);
         const status = document.querySelector('.gallery-api-status');
-        if (status) status.textContent = 'Preview inventory - API offline';
-        flowers = fallbackFlowers;
-        loadedCount = 0;
-        gallery.innerHTML = '';
-        renderFlowers(10);
+        if (status) {
+            status.textContent = flowers === fallbackFlowers
+                ? 'Preview inventory - API offline'
+                : 'Inventory temporarily unavailable - showing last checked stock';
+        }
+        console.error('Could not refresh flower inventory:', error);
     } finally {
         isLoadingFlowers = false;
     }
@@ -264,6 +275,10 @@ async function loadFlowersFromAPI() {
 if (gallery) renderFlowers(10);
 loadFlowersFromAPI();
 setInterval(loadFlowersFromAPI, 10000);
+window.addEventListener('focus', loadFlowersFromAPI);
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) loadFlowersFromAPI();
+});
 
 const loader = document.querySelector('.gallery-loader');
 if (loader && 'IntersectionObserver' in window) {

@@ -107,7 +107,7 @@ The user backend forwards checkout and enquiry submissions to the super-admin AP
 
 The Super Admin API is the shared data service for both apps. Configure `DATABASE_URL` and `DATABASE_URL_UNPOOLED` only on that backend; do not put database credentials in frontend configuration or the User API. The pooled URL handles application queries, while the direct URL is used for schema setup. It stores products, orders, enquiries, and refunds in PostgreSQL. The User API sends new orders and enquiries to it, and the Super Admin dashboard reads those same records.
 
-Checkout updates the order record and product inventory together in a database transaction. The Super Admin dashboard polls persisted orders and uses database-backed sales series for its reports. Product availability shown on the storefront refreshes from the same API.
+Checkout updates the order record and product inventory together in a database transaction. The Super Admin dashboard polls persisted orders and uses database-backed sales series for its reports. The storefront refreshes products every 10 seconds and when it regains focus; unchanged inventory does not rebuild cart controls, and an API outage retains the last known product IDs and stock.
 
 ## Separate production folders
 
