@@ -468,7 +468,7 @@ body.modal-open { overflow: hidden; }
 .card-details { padding: 12px 2px 0; }
 .card-details h3 { margin: 0; font-family: "Fraunces", serif; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; }
 .card-details p { margin: 5px 0 0; color: #65766f; font-size: 12px; }
-.card-stock { display: block; min-height: 16px; margin: 7px 2px 0; color: #65766f; font-size: 11px; }
+.card-stock { display: none; }
 .card-stock[data-unavailable] { color: #a05a50; }
 .card-actions {
     min-height: 58px;
