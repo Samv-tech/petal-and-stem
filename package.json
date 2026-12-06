@@ -5,9 +5,5 @@
     "build": "node build-static.js",
     "build:user": "node -e \"require('fs').cpSync('user/frontend','dist/user',{recursive:true})\"",
     "build:admin": "node -e \"require('fs').cpSync('super-admin/frontend','dist/super-admin',{recursive:true})\""
-  },
-  "dependencies": {
-    "@neon/config": "^1.14.17",
-    "@neon/env": "^2.1.20"
   }
 }

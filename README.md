@@ -11,7 +11,7 @@ Petal & Stem is a static flower storefront with a separate Super Admin dashboard
 
 ## Local development
 
-The Super Admin API requires a PostgreSQL database. `neon init` writes its connection string to the repository-root `.env.local`, which the Admin API reads automatically. Alternatively, copy `super-admin/backend/.env.example` to `.env` in that folder and set `DATABASE_URL` manually. The User API and both frontends use that same Admin API as their shared data source.
+The Super Admin API requires a PostgreSQL database. For production, create an Aiven for PostgreSQL service and set its connection URI as `DATABASE_URL` and `DATABASE_URL_UNPOOLED` on the Super Admin API host. Also set `DATABASE_CA_CERT_BASE64` to the Base64-encoded Aiven project CA certificate so the API verifies TLS. Keep database credentials private and never add them to frontend configuration. For local development, copy `super-admin/backend/.env.example` to `.env` in that folder and set both database URLs and the CA certificate variable. The User API and both frontends use the Super Admin API as their shared data source.
 
 Start the Super Admin backend:
 

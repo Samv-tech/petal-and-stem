@@ -1,17 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import {
-  createOrderWithInventory,
-  deleteRecord,
-  getRecord,
-  initializeStore,
-  insertRecord
-} from "../store.js";
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+
+dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 test("orders atomically decrement stock and reject overselling", {
   skip: !process.env.DATABASE_URL
 }, async () => {
+  const {
+    createOrderWithInventory,
+    deleteRecord,
+    getRecord,
+    initializeStore,
+    insertRecord
+  } = await import("../store.js");
   await initializeStore({ products: [], orders: [], enquiries: [], refunds: [] });
 
   const suffix = randomUUID();

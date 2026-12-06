@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import { attachDatabasePool } from "@vercel/functions";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,25 +8,40 @@ import pg from "pg";
 const { Pool } = pg;
 const storePath = process.env.DATA_FILE || path.join(process.cwd(), "data.json");
 const recordTypes = new Set(["products", "orders", "enquiries", "refunds"]);
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 
-dotenv.config({ path: path.join(repositoryRoot, ".env.local") });
-dotenv.config();
+dotenv.config({ path: path.join(backendDirectory, ".env") });
 
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is required. Configure a PostgreSQL connection before starting the Super Admin API.");
 }
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 3,
-  connectionTimeoutMillis: 15000
-});
-const schemaPool = new Pool({
-  connectionString: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
-  max: 1,
-  connectionTimeoutMillis: 15000
-});
+function createPool(connectionString, max) {
+  const options = { connectionString, max, connectionTimeoutMillis: 15000 };
+  const caCertificate = process.env.DATABASE_CA_CERT_BASE64;
+  if (!caCertificate) return new Pool(options);
+
+  const connectionUrl = new URL(connectionString);
+  ["sslmode", "sslcert", "sslkey", "sslrootcert"].forEach((parameter) => {
+    connectionUrl.searchParams.delete(parameter);
+  });
+
+  return new Pool({
+    ...options,
+    connectionString: connectionUrl.toString(),
+    ssl: {
+      ca: Buffer.from(caCertificate, "base64").toString("utf8"),
+      rejectUnauthorized: true
+    }
+  });
+}
+
+const pool = createPool(process.env.DATABASE_URL, 1);
+const schemaPool = createPool(
+  process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
+  1
+);
+attachDatabasePool(pool);
 
 async function loadInitialStore(defaultStore) {
   try {
@@ -137,6 +153,7 @@ export async function initializeStore(defaultStore) {
     ON app_records ((data->>'createdAt'))
     WHERE record_type = 'orders'
   `);
+  await schemaPool.end();
 }
 
 export async function checkStore() {

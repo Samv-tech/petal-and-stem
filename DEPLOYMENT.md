@@ -72,9 +72,10 @@ User frontend `config.js`:
 Super Admin backend:
 
 - `PORT=3001`
-- `FRONTEND_URL=https://your-admin-domain.com`
+- `FRONTEND_URL=https://your-admin-domain.com,https://your-storefront-domain.com`
 - `DATABASE_URL=<PostgreSQL connection string>`
 - `DATABASE_URL_UNPOOLED=<direct PostgreSQL connection string>`
+- `DATABASE_CA_CERT_BASE64=<Base64-encoded provider CA certificate>`
 
 Super Admin frontend `config.js`:
 
@@ -105,7 +106,7 @@ Set these exact public URLs before deployment:
 
 The user backend forwards checkout and enquiry submissions to the super-admin API. The admin product endpoints are the shared product source when the user gallery is configured to fetch them.
 
-The Super Admin API is the shared data service for both apps. Configure `DATABASE_URL` and `DATABASE_URL_UNPOOLED` only on that backend; do not put database credentials in frontend configuration or the User API. The pooled URL handles application queries, while the direct URL is used for schema setup. It stores products, orders, enquiries, and refunds in PostgreSQL. The User API sends new orders and enquiries to it, and the Super Admin dashboard reads those same records.
+The Super Admin API is the shared data service for both apps. Configure `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `DATABASE_CA_CERT_BASE64` only on that backend; do not put database credentials in frontend configuration or the User API. For Aiven without a separate pooler, use the same PostgreSQL service URI for both database URL variables and Base64-encode the Aiven project CA certificate. The API verifies TLS against that certificate. Configure `FRONTEND_URL` with the exact admin and storefront origins, comma-separated, so both sites can call the API. It stores products, orders, enquiries, and refunds in PostgreSQL. The User API sends new orders and enquiries to it, and the Super Admin dashboard reads those same records.
 
 Checkout updates the order record and product inventory together in a database transaction. The Super Admin dashboard polls persisted orders and uses database-backed sales series for its reports. The storefront refreshes products every 10 seconds and when it regains focus; unchanged inventory does not rebuild cart controls, and an API outage retains the last known product IDs and stock.
 
