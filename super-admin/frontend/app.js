@@ -1,4 +1,9 @@
-const ADMIN_API_URL = window.APP_CONFIG?.ADMIN_API_URL || "http://localhost:3001";
+const ADMIN_API_URL = window.APP_CONFIG?.ADMIN_API_URL ?? "http://localhost:3001";
+const adminFetch = async (url, options = {}) => {
+ const response = await fetch(url, { ...options, credentials: "include" });
+ if (response.status === 401) window.dispatchEvent(new Event("admin:unauthorized"));
+ return response;
+};
 
 const state={period:'daily',activeView:'overview',salesSeries:[],products:[
 {name:'Pink Garden Rose',price:68,stock:42,category:'Rose',description:'Single pink rose stem',image:''},
@@ -77,13 +82,13 @@ document.getElementById('productForm').addEventListener('submit', async event =>
   let response;
   if (index >= 0) {
    const existing = state.products[index];
-   response = await fetch(`${ADMIN_API_URL}/api/products/${existing.id}`, {
+   response = await adminFetch(`${ADMIN_API_URL}/api/products/${existing.id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(product)
    });
   } else {
-   response = await fetch(`${ADMIN_API_URL}/api/products`, {
+   response = await adminFetch(`${ADMIN_API_URL}/api/products`, {
     method: 'POST',
     body: new FormData(form)
    });
@@ -107,16 +112,16 @@ async function readApiResponse(response){const result=await response.json();if(!
 async function syncAdminData(){
  const apiStatus=document.getElementById('adminApiStatus');
  try{
-  const healthResponse=await fetch(`${ADMIN_API_URL}/api/health`);
+  const healthResponse=await adminFetch(`${ADMIN_API_URL}/api/health`);
   if(!healthResponse.ok)throw new Error('Admin API offline.');
   await healthResponse.json();
   if(apiStatus){apiStatus.textContent='API connected';apiStatus.className='api-status connected'}
   const [incomingOrders,incomingEnquiries,incomingProducts,incomingRefunds,dashboard]=await Promise.all([
-   fetch(`${ADMIN_API_URL}/api/orders`).then(readApiResponse),
-   fetch(`${ADMIN_API_URL}/api/enquiries`).then(readApiResponse),
-   fetch(`${ADMIN_API_URL}/api/products`).then(readApiResponse),
-   fetch(`${ADMIN_API_URL}/api/refunds`).then(readApiResponse),
-   fetch(`${ADMIN_API_URL}/api/dashboard?period=${state.period}`).then(readApiResponse)
+   adminFetch(`${ADMIN_API_URL}/api/orders`).then(readApiResponse),
+   adminFetch(`${ADMIN_API_URL}/api/enquiries`).then(readApiResponse),
+   adminFetch(`${ADMIN_API_URL}/api/products`).then(readApiResponse),
+   adminFetch(`${ADMIN_API_URL}/api/refunds`).then(readApiResponse),
+   adminFetch(`${ADMIN_API_URL}/api/dashboard?period=${state.period}`).then(readApiResponse)
   ]);
   const previousCount=state.orders.length;
   state.orders=incomingOrders.map(order=>({number:order.id,customer:order.customer,email:order.email||'',address:order.address,region:order.region||'Unspecified',items:(order.items||[]).map(item=>({name:item.name,qty:item.quantity||item.qty||1,price:item.price||0})),total:Number(order.total)||0,status:order.status||'confirmed',date:order.createdAt?new Date(order.createdAt).toLocaleString():'Recently'}));
@@ -133,6 +138,7 @@ async function syncAdminData(){
   console.error('Could not sync admin data:',error)
  }
 }
-setInterval(syncAdminData,10000);syncAdminData();
+const adminSyncTimer=setInterval(syncAdminData,10000);syncAdminData();
+window.addEventListener("admin:unauthorized",()=>clearInterval(adminSyncTimer),{once:true});
 
-document.addEventListener('click',async event=>{const remove=event.target.closest('[data-remove-product]');if(remove){const product=state.products[Number(remove.dataset.removeProduct)];try{const response=await fetch(`${ADMIN_API_URL}/api/products/${product.id}`,{method:'DELETE'});if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not remove product.')}await syncAdminData()}catch(error){window.alert(error.message||'Could not remove product.')}}const edit=event.target.closest('[data-edit-product]');if(edit)openProductModal(Number(edit.dataset.editProduct));const order=event.target.closest('[data-order]');if(order){const data=state.orders.find(item=>item.number===order.dataset.order);if(!data)return;document.getElementById('orderModalTitle').textContent=data.number;document.getElementById('orderDetails').innerHTML=`<div class="order-detail-grid"><div class="detail-block"><h3>Buyer</h3><p><strong>${data.customer}</strong></p><p>${data.email}</p><p>${data.address}</p></div><div class="detail-block"><h3>Order summary</h3>${data.items.map(item=>`<p>${item.qty} × ${item.name} - ${money(item.price*item.qty)}</p>`).join('')}<p><strong>Total: ${money(data.total)}</strong></p></div></div>`;document.getElementById('orderModal').hidden=false}const refund=event.target.closest('[data-refund]');if(refund){const item=state.refunds[Number(refund.dataset.refund)];if(item?.status==='Pending'){try{const response=await fetch(`${ADMIN_API_URL}/api/refunds/${item.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'approved'})});if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not update refund.')}await syncAdminData()}catch(error){window.alert(error.message||'Could not update refund.')}}}});
+document.addEventListener('click',async event=>{const remove=event.target.closest('[data-remove-product]');if(remove){const product=state.products[Number(remove.dataset.removeProduct)];try{const response=await adminFetch(`${ADMIN_API_URL}/api/products/${product.id}`,{method:'DELETE'});if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not remove product.')}await syncAdminData()}catch(error){window.alert(error.message||'Could not remove product.')}}const edit=event.target.closest('[data-edit-product]');if(edit)openProductModal(Number(edit.dataset.editProduct));const order=event.target.closest('[data-order]');if(order){const data=state.orders.find(item=>item.number===order.dataset.order);if(!data)return;document.getElementById('orderModalTitle').textContent=data.number;document.getElementById('orderDetails').innerHTML=`<div class="order-detail-grid"><div class="detail-block"><h3>Buyer</h3><p><strong>${data.customer}</strong></p><p>${data.email}</p><p>${data.address}</p></div><div class="detail-block"><h3>Order summary</h3>${data.items.map(item=>`<p>${item.qty} × ${item.name} - ${money(item.price*item.qty)}</p>`).join('')}<p><strong>Total: ${money(data.total)}</strong></p></div></div>`;document.getElementById('orderModal').hidden=false}const refund=event.target.closest('[data-refund]');if(refund){const item=state.refunds[Number(refund.dataset.refund)];if(item?.status==='Pending'){try{const response=await adminFetch(`${ADMIN_API_URL}/api/refunds/${item.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'approved'})});if(!response.ok){const result=await response.json();throw new Error(result.error||'Could not update refund.')}await syncAdminData()}catch(error){window.alert(error.message||'Could not update refund.')}}}});

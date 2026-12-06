@@ -8,8 +8,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="auth.css">
 </head>
 <body>
+  <section class="login-screen" id="adminLogin" aria-labelledby="loginTitle">
+    <form class="login-card" id="adminLoginForm">
+      <div class="login-brand"><span>P&amp;S</span><strong>Petal &amp; Stem</strong></div>
+      <p class="login-eyebrow">ADMINISTRATION</p>
+      <h1 id="loginTitle">Welcome back</h1>
+      <p class="login-intro">Sign in to manage your shop.</p>
+      <label for="adminUsername">Username</label>
+      <input id="adminUsername" name="username" type="text" autocomplete="username" required>
+      <label for="adminPassword">Password</label>
+      <input id="adminPassword" name="password" type="password" autocomplete="current-password" required>
+      <button class="primary-button login-submit" type="submit">Sign in</button>
+      <p class="login-status" id="adminLoginStatus" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <div id="adminApp" hidden>
   <aside class="sidebar">
     <div class="brand"><span>P&amp;S</span><strong>Petal &amp; Stem</strong></div>
     <nav>
@@ -27,7 +43,7 @@
     <header class="topbar">
       <button class="menu-toggle" type="button" aria-label="Open menu">☰</button>
       <div><p>Tuesday, 03 December</p><h1 id="viewTitle">Overview</h1></div>
-      <div class="top-actions"><span class="api-status" id="adminApiStatus">Checking API...</span><button class="icon-button" id="notificationButton" aria-label="Notifications">♢<span id="notificationCount">0</span></button><button class="primary-button" id="addProductButton">+ Add flower</button></div>
+      <div class="top-actions"><span class="api-status" id="adminApiStatus">Checking API...</span><button class="icon-button" id="notificationButton" aria-label="Notifications">♢<span id="notificationCount">0</span></button><button class="secondary-button logout-button" id="adminLogout" type="button">Sign out</button><button class="primary-button" id="addProductButton">+ Add flower</button></div>
     </header>
 
     <section id="overview" class="view active">
@@ -69,7 +85,8 @@
 
   <div class="modal" id="orderModal" hidden><article class="modal-panel"><div class="modal-header"><div><p>Order details</p><h2 id="orderModalTitle"></h2></div><button type="button" class="close-button" data-close="orderModal">×</button></div><div id="orderDetails"></div></article></div>
 
+  </div>
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>

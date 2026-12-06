@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "build": "node --check server.js && node --check store.js",
+    "build": "node --check server.js && node --check store.js && node --check auth.js",
     "test": "node --test"
   },
   "dependencies": {

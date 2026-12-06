@@ -2,26 +2,103 @@ import express from "express";
 import cors from "cors";
 import multer from "multer";
 import {
+  createSessionToken,
+  hashLoginAddress,
+  hashSessionToken,
+  matchesAdminUsername,
+  verifyAdminPassword
+} from "./auth.js";
+import {
   checkStore,
+  clearAdminLoginAttempts,
+  cleanupExpiredAdminSessions,
+  countRecentAdminLoginAttempts,
+  createAdminSession,
   createOrderWithInventory,
+  deleteAdminSession,
   deleteRecord,
   getRecord,
+  hasActiveAdminSession,
   initializeStore,
   insertRecord,
   listRecords,
+  recordAdminLoginAttempt,
   updateRecord,
   updateRefundStatus
 } from "./store.js";
 
 const app = express();
 const port = process.env.PORT || 3001;
+const sessionCookieName = "admin_session";
+const sessionDurationMs = 8 * 60 * 60 * 1000;
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5001")
   .split(",")
   .map((origin) => origin.trim());
-app.use(cors({ origin: allowedOrigins }));
+app.set("trust proxy", 1);
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "2mb" }));
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
+function getAdminAuthConfig() {
+  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+  const sessionSecret = process.env.ADMIN_SESSION_SECRET;
+  if (!passwordHash || !sessionSecret || Buffer.byteLength(sessionSecret) < 32) return null;
+  return {
+    username: process.env.ADMIN_USERNAME || "admin",
+    passwordHash,
+    sessionSecret
+  };
+}
+
+function isTrustedOrigin(request) {
+  return allowedOrigins.includes(request.get("origin"));
+}
+
+function readSessionToken(request) {
+  const cookie = request.headers.cookie
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${sessionCookieName}=`));
+  return cookie ? cookie.slice(sessionCookieName.length + 1) : "";
+}
+
+function setSessionCookie(request, response, token, maxAgeSeconds) {
+  const secure = request.secure ? "; Secure" : "";
+  response.setHeader(
+    "Set-Cookie",
+    `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; Path=/api; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`
+  );
+}
+
+function clearSessionCookie(request, response) {
+  setSessionCookie(request, response, "", 0);
+}
+
+async function requireAdmin(request, response, next) {
+  response.set("Cache-Control", "no-store");
+  if (request.method !== "GET" && !isTrustedOrigin(request)) {
+    return response.status(403).json({ error: "Request origin is not allowed." });
+  }
+
+  const authConfig = getAdminAuthConfig();
+  const token = readSessionToken(request);
+  if (!authConfig || !token) {
+    return response.status(401).json({ error: "Admin authentication required." });
+  }
+
+  try {
+    const active = await hasActiveAdminSession(hashSessionToken(token));
+    if (!active) {
+      clearSessionCookie(request, response);
+      return response.status(401).json({ error: "Admin authentication required." });
+    }
+    request.adminUsername = authConfig.username;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
 
 const defaultStore = {
   products: [
@@ -57,7 +134,81 @@ app.get("/api/health", async (_request, response, next) => {
   }
 });
 
-app.get("/api/dashboard", async (request, response, next) => {
+app.post("/api/auth/login", async (request, response, next) => {
+  response.set("Cache-Control", "no-store");
+  if (!isTrustedOrigin(request)) {
+    return response.status(403).json({ error: "Request origin is not allowed." });
+  }
+
+  const authConfig = getAdminAuthConfig();
+  if (!authConfig) {
+    return response.status(503).json({ error: "Admin login has not been configured." });
+  }
+
+  const addressHash = hashLoginAddress(request.ip || "unknown", authConfig.sessionSecret);
+  try {
+    await cleanupExpiredAdminSessions();
+    if (await countRecentAdminLoginAttempts(addressHash) >= 5) {
+      return response.status(429).json({ error: "Too many sign-in attempts. Try again in 15 minutes." });
+    }
+
+    const username = typeof request.body?.username === "string" ? request.body.username : "";
+    const password = typeof request.body?.password === "string" ? request.body.password : "";
+    const usernameMatches = username.length <= 128 &&
+      matchesAdminUsername(username, authConfig.username);
+    const passwordMatches = password.length <= 1024 &&
+      await verifyAdminPassword(password, authConfig.passwordHash);
+    if (!usernameMatches || !passwordMatches) {
+      await recordAdminLoginAttempt(addressHash);
+      return response.status(401).json({ error: "Incorrect username or password." });
+    }
+
+    await clearAdminLoginAttempts(addressHash);
+    const token = createSessionToken();
+    const expiresAt = new Date(Date.now() + sessionDurationMs);
+    await createAdminSession(hashSessionToken(token), expiresAt);
+    setSessionCookie(request, response, token, sessionDurationMs / 1000);
+    response.set("Cache-Control", "no-store");
+    return response.json({ username: authConfig.username });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.get("/api/auth/session", async (request, response, next) => {
+  response.set("Cache-Control", "no-store");
+  const authConfig = getAdminAuthConfig();
+  const token = readSessionToken(request);
+  if (!authConfig || !token) {
+    return response.status(401).json({ authenticated: false });
+  }
+  try {
+    const active = await hasActiveAdminSession(hashSessionToken(token));
+    if (!active) return response.status(401).json({ authenticated: false });
+    return response.json({ authenticated: true, username: authConfig.username });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post("/api/auth/logout", async (request, response, next) => {
+  response.set("Cache-Control", "no-store");
+  if (!isTrustedOrigin(request)) {
+    return response.status(403).json({ error: "Request origin is not allowed." });
+  }
+  const token = readSessionToken(request);
+  try {
+    if (token) await deleteAdminSession(hashSessionToken(token));
+    clearSessionCookie(request, response);
+    return response.status(204).end();
+  } catch (error) {
+    return next(error);
+  }
+});
+
+
+
+app.get("/api/dashboard", requireAdmin, async (request, response, next) => {
   try {
     const [orders, refunds] = await Promise.all([
       listRecords("orders", true),
@@ -175,7 +326,7 @@ app.get("/api/products/:id", async (request, response, next) => {
   }
 });
 
-app.post("/api/products", upload.single("image"), async (request, response, next) => {
+app.post("/api/products", requireAdmin, upload.single("image"), async (request, response, next) => {
   const { name, price, stock, category, description } = request.body;
   const numericPrice = Number(price);
   const numericStock = Number(stock || 0);
@@ -205,7 +356,7 @@ app.post("/api/products", upload.single("image"), async (request, response, next
   }
 });
 
-app.put("/api/products/:id", async (request, response, next) => {
+app.put("/api/products/:id", requireAdmin, async (request, response, next) => {
   const changes = { ...request.body };
   delete changes.id;
   if (changes.name !== undefined && !changes.name.trim()) {
@@ -235,7 +386,7 @@ app.put("/api/products/:id", async (request, response, next) => {
   }
 });
 
-app.delete("/api/products/:id", async (request, response, next) => {
+app.delete("/api/products/:id", requireAdmin, async (request, response, next) => {
   try {
     const deleted = await deleteRecord("products", request.params.id);
     if (!deleted) return response.status(404).json({ error: "Product not found." });
@@ -245,7 +396,7 @@ app.delete("/api/products/:id", async (request, response, next) => {
   }
 });
 
-app.get("/api/orders", async (_request, response, next) => {
+app.get("/api/orders", requireAdmin, async (_request, response, next) => {
   try {
     response.json(await listRecords("orders", true));
   } catch (error) {
@@ -282,7 +433,7 @@ app.post("/api/orders", async (request, response, next) => {
   }
 });
 
-app.get("/api/orders/:id", async (request, response, next) => {
+app.get("/api/orders/:id", requireAdmin, async (request, response, next) => {
   try {
     const order = await getRecord("orders", request.params.id);
     if (!order) return response.status(404).json({ error: "Order not found." });
@@ -292,7 +443,7 @@ app.get("/api/orders/:id", async (request, response, next) => {
   }
 });
 
-app.patch("/api/orders/:id/status", async (request, response, next) => {
+app.patch("/api/orders/:id/status", requireAdmin, async (request, response, next) => {
   if (!["confirmed", "processing", "shipped", "refunded"].includes(request.body.status)) {
     return response.status(400).json({ error: "Invalid status." });
   }
@@ -305,7 +456,7 @@ app.patch("/api/orders/:id/status", async (request, response, next) => {
   }
 });
 
-app.get("/api/enquiries", async (_request, response, next) => {
+app.get("/api/enquiries", requireAdmin, async (_request, response, next) => {
   try {
     response.json(await listRecords("enquiries", true));
   } catch (error) {
@@ -334,7 +485,7 @@ app.post("/api/enquiries", async (request, response, next) => {
   }
 });
 
-app.patch("/api/enquiries/:id/read", async (request, response, next) => {
+app.patch("/api/enquiries/:id/read", requireAdmin, async (request, response, next) => {
   try {
     const enquiry = await updateRecord("enquiries", request.params.id, { unread: false });
     if (!enquiry) return response.status(404).json({ error: "Enquiry not found." });
@@ -344,7 +495,7 @@ app.patch("/api/enquiries/:id/read", async (request, response, next) => {
   }
 });
 
-app.get("/api/refunds", async (_request, response, next) => {
+app.get("/api/refunds", requireAdmin, async (_request, response, next) => {
   try {
     response.json(await listRecords("refunds"));
   } catch (error) {
@@ -352,7 +503,7 @@ app.get("/api/refunds", async (_request, response, next) => {
   }
 });
 
-app.patch("/api/refunds/:id", async (request, response, next) => {
+app.patch("/api/refunds/:id", requireAdmin, async (request, response, next) => {
   if (!["pending", "approved", "rejected"].includes(request.body.status)) {
     return response.status(400).json({ error: "Invalid refund status." });
   }

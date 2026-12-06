@@ -61,6 +61,27 @@ export async function initializeStore(defaultStore) {
     CREATE INDEX IF NOT EXISTS app_records_type_position_idx
     ON app_records (record_type, position)
   `);
+  await schemaPool.query(`
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash CHAR(64) PRIMARY KEY,
+      expires_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await schemaPool.query(`
+    CREATE INDEX IF NOT EXISTS admin_sessions_expires_at_idx
+    ON admin_sessions (expires_at)
+  `);
+  await schemaPool.query(`
+    CREATE TABLE IF NOT EXISTS admin_login_attempts (
+      address_hash CHAR(64) NOT NULL,
+      attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await schemaPool.query(`
+    CREATE INDEX IF NOT EXISTS admin_login_attempts_address_time_idx
+    ON admin_login_attempts (address_hash, attempted_at)
+  `);
 
   for (const type of recordTypes) {
     for (const record of initialStore[type] || []) {
@@ -269,6 +290,57 @@ export async function deleteRecord(type, id) {
     [type, id]
   );
   return result.rowCount > 0;
+}
+
+export async function createAdminSession(tokenHash, expiresAt) {
+  await pool.query(
+    "INSERT INTO admin_sessions (token_hash, expires_at) VALUES ($1, $2)",
+    [tokenHash, expiresAt]
+  );
+}
+
+export async function cleanupExpiredAdminSessions() {
+  await pool.query("DELETE FROM admin_sessions WHERE expires_at <= NOW()");
+  await pool.query(
+    "DELETE FROM admin_login_attempts WHERE attempted_at <= NOW() - INTERVAL '15 minutes'"
+  );
+}
+
+export async function hasActiveAdminSession(tokenHash) {
+  const result = await pool.query(
+    "SELECT 1 FROM admin_sessions WHERE token_hash = $1 AND expires_at > NOW()",
+    [tokenHash]
+  );
+  return result.rowCount > 0;
+}
+
+export async function deleteAdminSession(tokenHash) {
+  await pool.query("DELETE FROM admin_sessions WHERE token_hash = $1", [tokenHash]);
+}
+
+export async function countRecentAdminLoginAttempts(addressHash) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::integer AS count
+     FROM admin_login_attempts
+     WHERE address_hash = $1 AND attempted_at > NOW() - INTERVAL '15 minutes'`,
+    [addressHash]
+  );
+  return result.rows[0].count;
+}
+
+export async function recordAdminLoginAttempt(addressHash) {
+  await pool.query(
+    `INSERT INTO admin_login_attempts (address_hash)
+     VALUES ($1)`,
+    [addressHash]
+  );
+}
+
+export async function clearAdminLoginAttempts(addressHash) {
+  await pool.query(
+    "DELETE FROM admin_login_attempts WHERE address_hash = $1",
+    [addressHash]
+  );
 }
 
 export async function updateRefundStatus(id, status) {
