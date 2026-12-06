@@ -380,7 +380,6 @@ if (checkoutModal && cartModal) {
         event.preventDefault();
         const form = event.currentTarget;
         const method = form.querySelector('input[name="paymentMethod"]:checked').value;
-        const label = method === 'card' ? 'Card' : method === 'paypal' ? 'PayPal' : 'Bank transfer';
         const confirmation = document.querySelector('.payment-confirmation');
         const items = [...cart.entries()].map(([id, item]) => ({ id, quantity: item.quantity }));
         const submitButton = form.querySelector('.confirm-payment');
@@ -398,7 +397,7 @@ if (checkoutModal && cartModal) {
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || 'Checkout failed.');
-            confirmation.textContent = `Payment confirmed - $${Number(result.total).toFixed(2)} via ${label}. Order ${result.orderNumber} is ready.`;
+            confirmation.textContent = `Thank you for your order! Order ${result.orderNumber} has been received and will be processed shortly.`;
             cart.clear();
             updateCart();
             await loadFlowersFromAPI();
