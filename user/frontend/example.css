@@ -690,3 +690,8 @@ footer p:last-child { justify-self: end; text-align: right; }
     footer p { margin: 0; }
     footer p:last-child { justify-self: start; text-align: left; }
 }
+
+.card-number-wrap { position: relative; display: block; }
+.card-number-wrap input { padding-right: 96px; }
+.card-brand { position: absolute; right: 2px; bottom: 10px; font-size: 12px; font-weight: 700; color: var(--forest); }
+.payment-confirmation.is-error { color: #a03a2f; }

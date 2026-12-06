@@ -110,8 +110,8 @@
                     <label><input type="radio" name="paymentMethod" value="bank"> Bank transfer</label>
                 </fieldset>
                 <div class="payment-panel payment-card">
-                    <label>Card number<input name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242"></label>
-                    <div class="card-details-row"><label>Expiry<input name="cardExpiry" inputmode="numeric" placeholder="MM / YY"></label><label>CVC<input name="cardCvc" inputmode="numeric" placeholder="123"></label></div>
+                    <label>Card number<span class="card-number-wrap"><input name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" maxlength="23"><span class="card-brand" aria-live="polite"></span></span></label>
+                    <div class="card-details-row"><label>Expiry (MM/YY)<input name="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></label><label>CVC<input name="cardCvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="3"></label></div>
                 </div>
                 <div class="payment-panel payment-paypal" hidden><p>Confirm <strong class="paypal-total">$0.00</strong> through PayPal.</p><button class="paypal-button" type="button">Continue with PayPal</button></div>
                 <div class="payment-panel payment-bank" hidden><p>Transfer the exact amount:</p><dl class="bank-details"><div><dt>Account name</dt><dd>Petal &amp; Stem</dd></div><div><dt>Account number</dt><dd>2041 5566 9910</dd></div><div><dt>Sort code</dt><dd>12-34-56</dd></div><div><dt>Reference</dt><dd>PS-ORDER</dd></div></dl></div>

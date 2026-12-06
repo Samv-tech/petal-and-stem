@@ -376,14 +376,88 @@ if (checkoutModal && cartModal) {
         document.querySelector('.checkout-form').requestSubmit();
     });
 
+    const cardForm = document.querySelector('.checkout-form');
+    const cardNumberInput = cardForm.elements.cardNumber;
+    const cardExpiryInput = cardForm.elements.cardExpiry;
+    const cardCvcInput = cardForm.elements.cardCvc;
+    const cardBrandBadge = document.querySelector('.card-brand');
+
+    const detectCardBrand = (digits) => {
+        const n6 = Number(digits.slice(0, 6));
+        const n4 = Number(digits.slice(0, 4));
+        const n2 = Number(digits.slice(0, 2));
+        if ((n6 >= 506099 && n6 <= 506198) || (n6 >= 507865 && n6 <= 507964) || (n6 >= 650002 && n6 <= 650027)) return 'Verve';
+        if (digits.startsWith('4')) return 'Visa';
+        if ((n2 >= 51 && n2 <= 55) || (n4 >= 2221 && n4 <= 2720)) return 'Mastercard';
+        return '';
+    };
+
+    const validCardLengths = { Visa: [13, 16, 19], Mastercard: [16], Verve: [16, 18, 19] };
+
+    const passesLuhn = (digits) => {
+        let sum = 0;
+        [...digits].reverse().forEach((char, index) => {
+            let value = Number(char);
+            if (index % 2 === 1) {
+                value *= 2;
+                if (value > 9) value -= 9;
+            }
+            sum += value;
+        });
+        return sum % 10 === 0;
+    };
+
+    cardNumberInput.addEventListener('input', () => {
+        const digits = cardNumberInput.value.replace(/\D/g, '').slice(0, 19);
+        cardNumberInput.value = digits.replace(/(.{4})/g, '$1 ').trim();
+        const brand = detectCardBrand(digits);
+        cardBrandBadge.textContent = brand;
+        cardBrandBadge.dataset.brand = brand.toLowerCase();
+    });
+
+    cardExpiryInput.addEventListener('input', () => {
+        let digits = cardExpiryInput.value.replace(/\D/g, '').slice(0, 4);
+        if (digits.length === 1 && Number(digits) > 1) digits = `0${digits}`;
+        cardExpiryInput.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    });
+
+    cardCvcInput.addEventListener('input', () => {
+        cardCvcInput.value = cardCvcInput.value.replace(/\D/g, '').slice(0, 3);
+    });
+
+    const validateCard = () => {
+        const digits = cardNumberInput.value.replace(/\D/g, '');
+        const brand = detectCardBrand(digits);
+        if (!brand) return 'Enter a valid Visa, Mastercard or Verve card number.';
+        if (!validCardLengths[brand].includes(digits.length) || !passesLuhn(digits)) return `That ${brand} card number is not valid.`;
+        const expiry = /^(\d{2})\/(\d{2})$/.exec(cardExpiryInput.value);
+        if (!expiry || Number(expiry[1]) < 1 || Number(expiry[1]) > 12) return 'Enter the expiry date as MM/YY (4 digits).';
+        const now = new Date();
+        const expiryYear = 2000 + Number(expiry[2]);
+        if (expiryYear < now.getFullYear() || (expiryYear === now.getFullYear() && Number(expiry[1]) < now.getMonth() + 1)) return 'This card has expired.';
+        if (!/^\d{3}$/.test(cardCvcInput.value)) return 'CVC must be exactly 3 digits.';
+        return '';
+    };
+
     document.querySelector('.checkout-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         const method = form.querySelector('input[name="paymentMethod"]:checked').value;
         const confirmation = document.querySelector('.payment-confirmation');
+        confirmation.classList.remove('is-error');
+        if (method === 'card') {
+            const cardError = validateCard();
+            if (cardError) {
+                confirmation.textContent = cardError;
+                confirmation.classList.add('is-error');
+                confirmation.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                return;
+            }
+        }
         const items = [...cart.entries()].map(([id, item]) => ({ id, quantity: item.quantity }));
         const submitButton = form.querySelector('.confirm-payment');
         submitButton.disabled = true;
+        confirmation.textContent = 'Processing your payment...';
 
         try {
             const response = await fetch(`${USER_API_URL}/api/checkout`, {
@@ -398,11 +472,16 @@ if (checkoutModal && cartModal) {
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || 'Checkout failed.');
             confirmation.textContent = `Thank you for your order! Order ${result.orderNumber} has been received and will be processed shortly.`;
+            confirmation.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            form.reset();
+            cardBrandBadge.textContent = '';
             cart.clear();
             updateCart();
             await loadFlowersFromAPI();
         } catch (error) {
             confirmation.textContent = `We couldn't save your order. Please try again. ${error.message}`;
+            confirmation.classList.add('is-error');
+            confirmation.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             await loadFlowersFromAPI();
         } finally {
             submitButton.disabled = false;
