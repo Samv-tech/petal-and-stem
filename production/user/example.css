@@ -35,8 +35,9 @@ button, input, textarea { font: inherit; }
     align-items: center;
     border-bottom: 1px solid var(--line);
     background: rgba(251, 250, 246, 0.96);
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "Fraunces", serif; font-size: 20px; }
 .brand-mark {
