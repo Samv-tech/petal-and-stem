@@ -489,9 +489,73 @@ if (checkoutModal && cartModal) {
     });
 }
 
+const trackOrderModal = document.querySelector('.track-order-modal');
+const trackOrderNav = document.querySelector('.track-order-nav');
+
+if (trackOrderModal && trackOrderNav) {
+    trackOrderNav.addEventListener('click', () => {
+        trackOrderModal.hidden = false;
+        document.body.classList.add('modal-open');
+    });
+
+    document.querySelector('.track-close').addEventListener('click', () => {
+        trackOrderModal.hidden = true;
+        document.body.classList.remove('modal-open');
+    });
+
+    trackOrderModal.addEventListener('click', (event) => {
+        if (event.target === trackOrderModal) {
+            trackOrderModal.hidden = true;
+            document.body.classList.remove('modal-open');
+        }
+    });
+
+    document.querySelector('.track-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const orderId = form.elements.trackOrderId.value.trim();
+        const email = form.elements.trackEmail.value.trim();
+        const message = document.querySelector('.track-message');
+        const result = document.querySelector('.track-result');
+
+        message.textContent = 'Searching for your order...';
+        message.classList.remove('is-error');
+
+        try {
+            const response = await fetch(`${USER_API_URL}/api/orders/${encodeURIComponent(orderId)}`);
+            const orderData = await response.json();
+
+            if (!response.ok) throw new Error(orderData.error || 'Order not found.');
+            if (orderData.customer.email.toLowerCase() !== email.toLowerCase()) throw new Error('Email does not match this order.');
+
+            message.textContent = '';
+            document.querySelector('#trackOrderNumber').textContent = orderData.orderNumber;
+            document.querySelector('#trackCustomer').textContent = `Ordered by ${orderData.customer.name} • ${new Date(orderData.createdAt).toLocaleDateString()}`;
+
+            const statusMap = { received: 'received', packing: 'packing', transit: 'transit', delivered: 'delivered' };
+            const currentStatus = orderData.status || 'received';
+            const statusSteps = document.querySelectorAll('.status-step');
+            statusSteps.forEach((step) => {
+                const stepStatus = step.dataset.status;
+                const statusOrder = { received: 0, packing: 1, transit: 2, delivered: 3 };
+                if (statusOrder[stepStatus] <= statusOrder[currentStatus]) {
+                    step.classList.add('completed');
+                    if (stepStatus === currentStatus) step.classList.add('active');
+                }
+            });
+
+            result.hidden = false;
+        } catch (error) {
+            message.textContent = error.message;
+            message.classList.add('is-error');
+            result.hidden = true;
+        }
+    });
+}
+
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-        document.querySelectorAll('.flower-modal,.cart-modal,.checkout-modal').forEach((modal) => modal.hidden = true);
+        document.querySelectorAll('.flower-modal,.cart-modal,.checkout-modal,.track-order-modal').forEach((modal) => modal.hidden = true);
         document.body.classList.remove('modal-open');
     }
 });

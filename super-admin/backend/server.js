@@ -444,7 +444,7 @@ app.get("/api/orders/:id", requireAdmin, async (request, response, next) => {
 });
 
 app.patch("/api/orders/:id/status", requireAdmin, async (request, response, next) => {
-  if (!["confirmed", "processing", "shipped", "refunded"].includes(request.body.status)) {
+  if (!["confirmed", "processing", "shipped", "refunded", "received", "packing", "transit", "delivered"].includes(request.body.status)) {
     return response.status(400).json({ error: "Invalid status." });
   }
   try {
