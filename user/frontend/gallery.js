@@ -464,7 +464,7 @@ if (checkoutModal && cartModal) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    customer: { name: form.elements.checkoutName.value, address: form.elements.checkoutAddress.value },
+                    customer: { name: form.elements.checkoutName.value, email: form.elements.checkoutEmail.value, address: form.elements.checkoutAddress.value },
                     items,
                     paymentMethod: method
                 })
