@@ -18,8 +18,12 @@ The API runs at `http://localhost:3000` by default.
 - `GET /api/flowers` - all flower products
 - `GET /api/flowers/:id` - one flower product
 - `POST /api/inquiries` - multipart enquiry with optional `image`
-- `POST /api/checkout` - create a confirmed demo order through the shared Super Admin API; prices, availability, and inventory are validated there
+- `POST /api/checkout` - create an order through the shared Super Admin API and send the customer a confirmation email; prices, availability, and inventory are validated there
 - `GET /api/orders/:orderNumber` - retrieve a persisted order from the shared Super Admin API
+
+## Order confirmation email
+
+Set `RESEND_API_KEY` and `ORDER_EMAIL_FROM` on the User API host. The sender address must use a domain verified in Resend. The checkout still saves the order if the email provider is temporarily unavailable, and the response includes `emailSent` so clients can distinguish delivery status.
 
 ## Frontend connection
 

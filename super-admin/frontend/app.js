@@ -32,7 +32,7 @@ document.querySelectorAll('.nav-link').forEach(button=>button.addEventListener('
 document.querySelectorAll('[data-open-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.openView)));
 document.querySelector('.menu-toggle').addEventListener('click',()=>document.querySelector('.sidebar').classList.toggle('open'));
 
-function successfulOrders(){return state.orders.filter(order=>order.status==='confirmed')}
+function successfulOrders(){return state.orders.filter(order=>order.status!=='refunded')}
 function renderMetrics(){const revenue=successfulOrders().reduce((sum,order)=>sum+order.total,0);const average=successfulOrders().length?revenue/successfulOrders().length:0;const refunds=state.refunds.reduce((sum,refund)=>sum+(refund.status==='Pending'||refund.status==='Approved'?refund.amount:0),0);document.getElementById('revenueMetric').textContent=money(revenue);document.getElementById('ordersMetric').textContent=state.orders.length;document.getElementById('averageMetric').textContent=money(average);document.getElementById('refundMetric').textContent=money(refunds);document.getElementById('refundCount').textContent=`${state.refunds.length} requests`;document.getElementById('orderCount').textContent=state.orders.length;document.getElementById('messageCount').textContent=state.messages.length}
 
 function renderChart(containerId){const chart=document.getElementById(containerId);if(!chart)return;const series=state.salesSeries;const max=Math.max(...series.map(point=>point.value),1);chart.innerHTML=series.map(point=>`<div class="chart-bar"><i style="height:${Math.max(12,point.value/max*165)}px" title="${money(point.value)}"></i><span>${point.label}</span></div>`).join('')||'<p>No order data for this period</p>'}

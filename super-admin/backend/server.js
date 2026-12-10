@@ -215,7 +215,7 @@ app.get("/api/dashboard", requireAdmin, async (request, response, next) => {
       listRecords("refunds")
     ]);
     const period = requestPeriod(request.query.period);
-    const successful = orders.filter((order) => order.status === "confirmed");
+    const successful = orders.filter((order) => order.status !== "refunded");
     const revenue = successful.reduce((sum, order) => sum + Number(order.total), 0);
     const regions = orders.reduce((result, order) => {
       result[order.region] = (result[order.region] || 0) + Number(order.total);
@@ -422,7 +422,7 @@ app.post("/api/orders", async (request, response, next) => {
       email: typeof order.email === "string" ? order.email : "",
       address: order.address.trim(),
       region: typeof order.region === "string" && order.region.trim() ? order.region.trim() : "Unspecified",
-      status: "confirmed",
+      status: "received",
       paymentMethod: order.paymentMethod || "card",
       createdAt: new Date().toISOString(),
       items: order.items

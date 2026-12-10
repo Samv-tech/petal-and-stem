@@ -63,6 +63,8 @@ User backend:
 - `PORT=3000`
 - `FRONTEND_URL=https://your-storefront-domain.com`
 - `ADMIN_API_URL=https://your-admin-api-domain.com`
+- `RESEND_API_KEY=<private Resend API key>`
+- `ORDER_EMAIL_FROM=Petal & Stem <orders@your-verified-domain.com>`
 
 User frontend `config.js`:
 

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import multer from "multer";
+import { isValidEmail, sendOrderConfirmationEmail } from "./order-email.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -50,7 +51,12 @@ app.get("/api/health", async (_request, response) => {
     const upstream = await fetch(`${adminApiUrl}/api/health`);
     if (upstream.ok) admin = { status: "connected", url: adminApiUrl, ...(await upstream.json()) };
   } catch (_error) {}
-  response.json({ status: "ok", service: "Petal & Stem API", admin });
+  response.json({
+    status: "ok",
+    service: "Petal & Stem API",
+    admin,
+    orderEmailConfigured: Boolean(process.env.RESEND_API_KEY && process.env.ORDER_EMAIL_FROM)
+  });
 });
 
 app.get("/api/flowers", async (_request, response, next) => {
@@ -98,6 +104,9 @@ app.post("/api/checkout", async (request, response, next) => {
   if (!customer?.name || !customer?.address) {
     return response.status(400).json({ error: "Full name and delivery address are required." });
   }
+  if (!isValidEmail(customer.email)) {
+    return response.status(400).json({ error: "A valid email address is required." });
+  }
   if (!Array.isArray(items) || items.length === 0) {
     return response.status(400).json({ error: "Cart cannot be empty." });
   }
@@ -125,12 +134,21 @@ app.post("/api/checkout", async (request, response, next) => {
         address: customer.address,
         region: customer.region || "Unspecified",
         items,
-        status: "confirmed",
+        status: "received",
         paymentMethod
       })
     });
     const result = await upstream.json();
     if (!upstream.ok) return response.status(upstream.status).json(result);
+
+    let emailSent = false;
+    try {
+      await sendOrderConfirmationEmail(result);
+      emailSent = true;
+    } catch (error) {
+      console.warn(`Could not send confirmation email for order ${result.id}: ${error.message}`);
+    }
+
     response.status(201).json({
       orderNumber: result.id,
       status: result.status,
@@ -139,7 +157,8 @@ app.post("/api/checkout", async (request, response, next) => {
       paymentMethod: result.paymentMethod,
       total: result.total,
       createdAt: result.createdAt,
-      inventory: result.inventory
+      inventory: result.inventory,
+      emailSent
     });
   } catch (error) {
     next(error);
