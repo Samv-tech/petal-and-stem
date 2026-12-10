@@ -488,12 +488,15 @@ body.modal-open { overflow: hidden; }
 .order-info { margin-bottom: 24px; }
 .order-info h3 { margin: 0 0 4px; font-family: "Fraunces", serif; font-size: 20px; font-weight: 500; }
 .order-info p { margin: 0; color: #65766f; font-size: 13px; }
-.status-timeline { display: flex; flex-direction: column; gap: 0; }
-.status-step { display: grid; grid-template-columns: 50px 1fr; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); position: relative; }
-.status-step:last-child { border-bottom: none; }
-.status-step.active .status-icon, .status-step.completed .status-icon { opacity: 1; color: var(--forest); font-size: 20px; }
-.status-step .status-icon { opacity: 0.3; font-size: 20px; display: flex; align-items: center; justify-content: center; }
-.status-step strong { display: block; margin-bottom: 2px; }
+.status-timeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+.status-timeline::before { content: ""; position: absolute; top: 34px; bottom: 34px; left: 24px; width: 2px; background: var(--line); }
+.status-step { display: grid; grid-template-columns: 50px 1fr; gap: 12px; padding: 14px 0; min-height: 68px; border: 0; position: relative; transition: opacity 180ms ease, color 180ms ease; }
+.status-step .status-icon { width: 36px; height: 36px; margin: 0 auto; border: 1px solid #aab9b1; border-radius: 50%; background: var(--paper); color: #83958c; font-size: 18px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+.status-step.completed .status-icon { border-color: var(--forest); background: var(--forest); color: white; }
+.status-step.active .status-icon { box-shadow: 0 0 0 5px rgba(24, 54, 44, 0.12); }
+.status-step.active strong { color: var(--forest); }
+.status-step.pending { opacity: 0.34; }
+.status-step strong { display: block; margin: 2px 0 3px; }
 .status-step small { color: #65766f; font-size: 11px; }
 
 .flower-card-large img { height: 520px; }

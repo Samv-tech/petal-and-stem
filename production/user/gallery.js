@@ -536,10 +536,18 @@ if (trackOrderModal && trackOrderNav) {
             statusSteps.forEach((step) => {
                 const stepStatus = step.dataset.status;
                 const statusOrder = { received: 0, packing: 1, transit: 2, delivered: 3 };
-                step.classList.remove('completed', 'active');
+                step.classList.remove('completed', 'active', 'pending');
                 if (statusOrder[stepStatus] <= statusOrder[currentStatus]) {
                     step.classList.add('completed');
-                    if (stepStatus === currentStatus) step.classList.add('active');
+                    if (stepStatus === currentStatus) {
+                        step.classList.add('active');
+                        step.setAttribute('aria-current', 'step');
+                    } else {
+                        step.removeAttribute('aria-current');
+                    }
+                } else {
+                    step.classList.add('pending');
+                    step.removeAttribute('aria-current');
                 }
             });
 
