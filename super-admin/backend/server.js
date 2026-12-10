@@ -64,10 +64,10 @@ function readSessionToken(request) {
 }
 
 function setSessionCookie(request, response, token, maxAgeSeconds) {
-  const secure = request.secure ? "; Secure" : "";
+  const crossSite = request.secure ? "; SameSite=None; Secure" : "; SameSite=Lax";
   response.setHeader(
     "Set-Cookie",
-    `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; Path=/api; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`
+    `${sessionCookieName}=${encodeURIComponent(token)}; HttpOnly; Path=/api; Max-Age=${maxAgeSeconds}${crossSite}`
   );
 }
 
@@ -433,7 +433,7 @@ app.post("/api/orders", async (request, response, next) => {
   }
 });
 
-app.get("/api/orders/:id", requireAdmin, async (request, response, next) => {
+app.get("/api/orders/:id", async (request, response, next) => {
   try {
     const order = await getRecord("orders", request.params.id);
     if (!order) return response.status(404).json({ error: "Order not found." });

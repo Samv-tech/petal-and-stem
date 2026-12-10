@@ -514,7 +514,6 @@ if (trackOrderModal && trackOrderNav) {
         event.preventDefault();
         const form = event.currentTarget;
         const orderId = form.elements.trackOrderId.value.trim();
-        const email = form.elements.trackEmail.value.trim();
         const message = document.querySelector('.track-message');
         const result = document.querySelector('.track-result');
 
@@ -526,18 +525,18 @@ if (trackOrderModal && trackOrderNav) {
             const orderData = await response.json();
 
             if (!response.ok) throw new Error(orderData.error || 'Order not found.');
-            if (orderData.customer.email.toLowerCase() !== email.toLowerCase()) throw new Error('Email does not match this order.');
 
             message.textContent = '';
             document.querySelector('#trackOrderNumber').textContent = orderData.orderNumber;
             document.querySelector('#trackCustomer').textContent = `Ordered by ${orderData.customer.name} • ${new Date(orderData.createdAt).toLocaleDateString()}`;
 
-            const statusMap = { received: 'received', packing: 'packing', transit: 'transit', delivered: 'delivered' };
-            const currentStatus = orderData.status || 'received';
+            const statusAliases = { confirmed: 'received', processing: 'received', shipped: 'transit' };
+            const currentStatus = statusAliases[orderData.status] || orderData.status || 'received';
             const statusSteps = document.querySelectorAll('.status-step');
             statusSteps.forEach((step) => {
                 const stepStatus = step.dataset.status;
                 const statusOrder = { received: 0, packing: 1, transit: 2, delivered: 3 };
+                step.classList.remove('completed', 'active');
                 if (statusOrder[stepStatus] <= statusOrder[currentStatus]) {
                     step.classList.add('completed');
                     if (stepStatus === currentStatus) step.classList.add('active');
