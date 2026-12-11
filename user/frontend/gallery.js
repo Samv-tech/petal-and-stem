@@ -144,6 +144,9 @@ function openModal(flower) {
     const isFavorite = favorites.has(name);
     favoriteButton.classList.toggle('saved', isFavorite);
     favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+    const favoriteLabel = isFavorite ? 'Remove from favorites' : 'Add to favorites';
+    favoriteButton.setAttribute('aria-label', favoriteLabel);
+    favoriteButton.title = favoriteLabel;
     favoriteButton.innerHTML = isFavorite ? '♥ <span>Saved to favorites</span>' : '♡ <span>Add to favorites</span>';
 
     const cartButton = document.querySelector('.modal-cart-button');
@@ -157,11 +160,15 @@ function openModal(flower) {
             favorites.delete(name);
             favoriteButton.classList.remove('saved');
             favoriteButton.setAttribute('aria-pressed', 'false');
+            favoriteButton.setAttribute('aria-label', 'Add to favorites');
+            favoriteButton.title = 'Add to favorites';
             favoriteButton.innerHTML = '♡ <span>Add to favorites</span>';
         } else {
             favorites.add(name);
             favoriteButton.classList.add('saved');
             favoriteButton.setAttribute('aria-pressed', 'true');
+            favoriteButton.setAttribute('aria-label', 'Remove from favorites');
+            favoriteButton.title = 'Remove from favorites';
             favoriteButton.innerHTML = '♥ <span>Saved to favorites</span>';
         }
     };
