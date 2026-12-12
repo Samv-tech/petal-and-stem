@@ -233,7 +233,10 @@ async function loadFlowersFromAPI() {
         if (status) status.textContent = 'Live inventory';
         const updatedFlowers = products.filter(product => product.status !== 'removed').map(product => {
             const id = product.id || product.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            return [product.name, `$${Number(product.price).toFixed(2)}`, product.imageUrl || 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88', product.description || 'Single flower stem', 'A carefully selected flower with a meaningful story.', 'Perfect for thoughtful gifts and interior styling.', 'Display as a single stem in a simple vase.', '#ead6d8', '#a85d70', id, Number(product.stock)];
+            const imageUrl = product.imageUrl
+                ? new URL(product.imageUrl, `${ADMIN_API_URL}/`).href
+                : 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=88';
+            return [product.name, `$${Number(product.price).toFixed(2)}`, imageUrl, product.description || 'Single flower stem', 'A carefully selected flower with a meaningful story.', 'Perfect for thoughtful gifts and interior styling.', 'Display as a single stem in a simple vase.', '#ead6d8', '#a85d70', id, Number(product.stock)];
         });
         const inventoryChanged = JSON.stringify(flowers) !== JSON.stringify(updatedFlowers);
         flowers = updatedFlowers;

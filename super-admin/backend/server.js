@@ -310,7 +310,25 @@ function buildSalesSeries(orders, period) {
 
 app.get("/api/products", async (_request, response, next) => {
   try {
-    response.json(await listRecords("products"));
+    const products = await listRecords("products", true);
+    response.json(products.map((product) => ({
+      ...product,
+      imageUrl: product.imageUrl ? `/api/products/${encodeURIComponent(product.id)}/image` : null
+    })));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/products/:id/image", async (request, response, next) => {
+  try {
+    const product = await getRecord("products", request.params.id);
+    if (!product) return response.status(404).json({ error: "Product not found." });
+    const image = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i.exec(product.imageUrl || "");
+    if (!image) return response.status(404).json({ error: "Product image not found." });
+    response.set("Cache-Control", "public, max-age=86400");
+    response.type(image[1]);
+    response.send(Buffer.from(image[2], "base64"));
   } catch (error) {
     next(error);
   }
